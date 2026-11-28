@@ -1696,7 +1696,7 @@ const MON_SKILL={   // モンスターが自分のキャラになった時の特
   'ゴブリン':{kind:'copy',name:'模造品',icon:'🪞',desc:'黄色のスーパーコンボを1減らす代わりに、手札に複製カードを1枚加えます。コンボがある限り何度でも使えますが、同じwaveの中で続けて使うと、減らす数が1→2→4→8と倍になります。'},
   'ミイラ':{kind:'treasure',name:'過去の財宝',icon:'🏺',desc:'紫のスーパーコンボを1失う代わりに、この戦いで手に入るお金が2倍になります。'},
   'ガーゴイル':{kind:'fire',name:'ファイアブレス',icon:'🔥',desc:'赤のスーパーコンボを5減らす代わりに、敵の今のHPを3分の1減らします。（赤のスーパーコンボが5以上ないと使えません）'},
-  'ゾンビ':{name:'蘇り',icon:'🧟',desc:'体質：HPが0になると、緑のスーパーコンボ5を払って、自動で半分のHPで生き返ります。（緑が5以上ある時だけ）そのかわり、次の戦いは最大HPが半分になります。'},
+  'ゾンビ':{name:'蘇り',icon:'🧟',desc:'体質：HPが0になると、緑のスーパーコンボ5を払って、自動で半分のHPで生き返ります。（緑が5以上ある時だけ）そのかわり、蘇ると5ターン消費し、次の戦いは最大HPが半分になります。'},
   'モンク':{kind:'charge',name:'ためる',icon:'🧘',desc:'次の攻撃の攻撃力が半分になる代わりに、その次の攻撃の攻撃力が2倍になります。'},
   '侍':{kind:'coin',name:'銭投げ',icon:'🪙',get desc(){ return `所持金×${MONSK.samuraiMul}のダメージを敵に与えます。（所持金は0になります／ゲームを通して${MONSK.samuraiMax}回まで）`; }},
   '農夫':{kind:'harvest',name:'収穫祭',icon:'🌾',desc:'次のターンに、HPが100回復します。'},
@@ -2601,8 +2601,8 @@ let zombieRevive=false, monkQ=[], farmerHealAt=0, wallOn=false, mummyOn=false, c
 let hpStock=0, plAtkMult=1, immortalBoost=false;   // 体力ストック：HPが0になっても1つ消費して復活する（初期値0／その戦いの間だけ。次の敵に進むと元に戻る）。plAtkMult＝細胞分裂で下がる自分の攻撃力倍率（その戦いの間）
 function phxReady(){ return hasAcc('sp_phoenix')&&(accStat.phx||0)<accCount('sp_phoenix'); }
 function zombieAuto(){ try{ if(!monIs('ゾンビ')) return false; const v=CHARACTER.combo?(carryNext()['green']||0):(carryMap['green']||0); return v>=wormCost(MONSK.zombieCost); }catch(e){ return false; } }
-let zombieHalfNext=false, zombieMaxStash=0;   // ゾンビ：蘇った次の戦いは、最大HPが半分
-function tryRevive(){ if(phxReady()){ accStat.phx=(accStat.phx||0)+1; playerHp=Math.max(1,Math.ceil(playerHpMax/2)); try{ clearKO(); }catch(e){} hint('🪶 不死鳥の羽！ 体力が半分で生き返った！',true); playSfx('combo'); return true; } if(immortalReady){ immortalReady=false; if(!immortalBoost){ immortalBoost=true; plAtkMult*=2; } playerHp=playerHpMax; try{ clearKO(); }catch(e){} hint('♾ 不死身！ 体力が全回復して生き返った！ここから先、ずっと攻撃力2倍！',true); playSfx('combo'); return true; } if(!zombieRevive&&zombieAuto()){ scPay('green',MONSK.zombieCost,()=>MONSK.zombieCost); zombieHalfNext=true; playerHp=Math.max(1,Math.ceil(playerHpMax/2)); try{ clearKO(); }catch(e){} hint('🧟 蘇り！ 緑のスーパーコンボを払って、体力が半分で生き返った！（次の戦いは最大HPが半分）',true); playSfx('combo'); return true; }
+let zombieHalfNext=false, zombieMaxStash=0, zombieTurnsPend=0;   // ゾンビ：蘇った次の戦いは、最大HPが半分
+function tryRevive(){ if(phxReady()){ accStat.phx=(accStat.phx||0)+1; playerHp=Math.max(1,Math.ceil(playerHpMax/2)); try{ clearKO(); }catch(e){} hint('🪶 不死鳥の羽！ 体力が半分で生き返った！',true); playSfx('combo'); return true; } if(immortalReady){ immortalReady=false; if(!immortalBoost){ immortalBoost=true; plAtkMult*=2; } playerHp=playerHpMax; try{ clearKO(); }catch(e){} hint('♾ 不死身！ 体力が全回復して生き返った！ここから先、ずっと攻撃力2倍！',true); playSfx('combo'); return true; } if(!zombieRevive&&zombieAuto()){ scPay('green',MONSK.zombieCost,()=>MONSK.zombieCost); zombieHalfNext=true; zombieTurnsPend=5; playerHp=Math.max(1,Math.ceil(playerHpMax/2)); try{ clearKO(); }catch(e){} hint('🧟 蘇り！ 緑のスーパーコンボを払って、体力が半分で生き返った！（5ターン消費・次の戦いは最大HPが半分）',true); playSfx('combo'); return true; }
   if(zombieRevive){ zombieRevive=false; playerHp=Math.max(1,Math.ceil(playerHpMax/2)); try{ clearKO(); }catch(e){} dlog('action',{name:'zombie_revive'}); hint('🧟 蘇り！ 体力が半分で生き返った！',true); return true; } if(!(hpStock>0)) return false; hpStock--; playerHp=playerHpMax; try{ clearKO(); }catch(e){} dlog('action',{name:'hp_stock_revive',left:hpStock}); hint(`💖 体力ストックを1つ使って復活した！体力が全回復（残りストック${hpStock}）`,true); playSfx('combo'); return true; }   // topUsed＝首席アタックを今回のゲームで使ったか（敵が変わっても戻らない）
 //   // stomach＝カエルが飲み込んだカード
 function buzzGate(d){ if(!(buzzTurns>0)||!(d>0)) return d; if(Math.random()<0.5){ hint('ブーン！ひらりと躱した！',true); return 0; } hint('ブーン…分身が外れた！',true); return Math.max(d,playerHp); }
@@ -3121,6 +3121,10 @@ let carryMap={}, scSpent={}, frozenMults={};   // scSpent＝この戦いで、�
 //  // carryMap: 色→前のwaveまでに続いているスーパーコンボの直近の倍数（役のあった色は全部持ち越し。次のwaveでその色の役が無いと消える）
 const carryTxt=()=>Object.keys(carryMap).map(c=>c[0]+'×'+carryMap[c]).join(',')||'-';
 let defendOn=false;   // 防御カード：このwaveは攻撃せず、攻撃力×2で防御する
+let scarfWorst=0, scarfAt=Date.now(), scarfN=0;   // 時のスカーフ：このwaveで一番遅かったターンの段階（0=まだ/1=3秒/2=5秒/3=10秒/4=超過）
+function scarfTier(sec){ return sec<=3?1:sec<=5?2:sec<=10?3:4; }
+function scarfRestart(){ scarfAt=Date.now(); }
+function scarfReset(){ scarfWorst=0; scarfN=0; scarfAt=Date.now(); }
 let cheerOn=false;   // 応援：このwaveの間、置く数字カードは+1
 let guardQ=false;   // 石の体：受けるダメージが半分ではなく4分の1
 function guardMul(){ return guardOn?(guardQ?0.25:0.5):1; }
@@ -3175,7 +3179,7 @@ function barrierMult(){
   return on?Math.pow(0.5,accX()):1;
 }
 function resetBattleRound(){
-  fireOn=false; cheerOn=false; try{ document.body.classList.remove('fire-on'); }catch(e){}
+  scarfReset(); fireOn=false; cheerOn=false; try{ document.body.classList.remove('fire-on'); }catch(e){}
   gloveUsed=0; copyN=0; armedOn=false; mountOn=false;   // 模造品の倍化・完全武装は、1つのwaveの間だけ
   frozenMults={}; frozenHost={}; bashRateNow=DIS_PARAM.bashRate; bashRateHist=[bashRateNow];   // 斧の命中率は、攻撃して次のwaveになったら元に戻る
   dlog('info',{msg:'敵ラウンドリセット（攻撃後/次ステージ）',superCarryKept:carryTxt()});
@@ -4022,6 +4026,8 @@ function parryFire(type){   // パリイ：妨害わざを打ち消す（旗を�
 }
 const waveTurns=()=>Math.max(0,turnCounter-((typeof accStat!=='undefined'&&accStat&&accStat.turn0)||0));   // このwaveで自分が使ったターン数（画面の「ターンN/12」と同じ数え方。早撃ちのブーツ・じっくりのサンダルはこれで判定）
 function advanceTurn(usedCard){
+  if(usedCard&&hasAcc('time_scarf')){ const t=scarfTier((Date.now()-scarfAt)/1000); scarfWorst=Math.max(scarfWorst,t); scarfN++; }   // 時のスカーフ：カードを置くまでの秒数を記録
+  scarfAt=Date.now();
   if(usedCard&&!usedCard.curse&&!isCurse(usedCard)&&!(mimicFree)){ if(usedCard.kind==='tactics') lastAct={type:'tactic',t:usedCard.type}; else if(usedCard.kind==='troop'||(usedCard.kind==='monster'&&!usedCard.enemyCard)||usedCard.kind==='wild') lastAct={type:'card',card:{...usedCard}}; }
   if(usedCard&&usedCard.kind==='tactics'&&!isCurse(usedCard)) { accStat.tac=(accStat.tac||0)+1; accStat.tacBy=accStat.tacBy||{}; accStat.tacBy[usedCard.type]=(accStat.tacBy[usedCard.type]||0)+1; checkGoalAnnounce(false); }
   if(usedCard&&usedCard.kind==='monster'&&!usedCard.enemyCard&&usedCard.sub==='number'){ const v=+usedCard.value||0; if(v>=5) accStat.eq5=(accStat.eq5||0)+1; if(v>=8) accStat.eq8=(accStat.eq8||0)+1; checkGoalAnnounce(false); }   // 取得条件：数字の装備カードを使った数
@@ -4516,7 +4522,7 @@ function checkWaveOutcome(){
     return;
   }
   setTimeout(()=>{
-    const proceed=()=>finishWaveOutcome(defeated, wave);
+    const proceed=()=>{ finishWaveOutcome(defeated, wave); if(zombieTurnsPend>0){ const zn=zombieTurnsPend; zombieTurnsPend=0; for(let k=0;k<zn&&!gameEnded&&playerHp>0&&bossHp>0;k++){ try{ advanceTurn(null); }catch(e){ break; } } } };   // ゾンビ：蘇ったら5ターン消費
     if(dealt>0){
       triggerBossAttackFX(dealt, ()=>{ animateBossHp(bossHp, 550).then(()=>{ if(defeated){ fighterKO('monster'); setTimeout(proceed,950); } else proceed(); }); });
     } else if(!wallHit && (taken>0 || sealPenalty>0)){
@@ -8375,6 +8381,7 @@ function accAtkParts(atkTurn){   // 総攻撃力にかかる、アクセサリ�
   if(hasAcc('sandal') && waveAttempt>=ACC_NEW.sandalWave) P.push(['🩴じっくりのサンダル',1+ACC_NEW.sandalInc*k]);
   if(hasAcc('last_stand') && playerHpMax>0 && playerHp<=playerHpMax*ACC_NEW.lastHp) P.push(['🏰最後の砦',1+ACC_NEW.lastInc*k]);
   if(hasAcc('full_pride') && playerHpMax>0 && playerHp>=playerHpMax) P.push(['🦁満タンの誇り',1+ACC_NEW.fullInc*k]);
+  if(hasAcc('time_scarf')&&scarfN>0){ const v=[1,5,3,2,0.75][scarfWorst]; P.push([scarfWorst===4?'🧣時のスカーフ（時間切れ）':`🧣時のスカーフ（全ターン${[0,3,5,10][scarfWorst]}秒以内）`,v]); }
   if(hasAcc('sp_crown')) P.push(['👑王者の冠',1+0.5*accCount('sp_crown')]);
   return P;
 }
@@ -8474,6 +8481,7 @@ function buildAccDefs(){
    ['color_bond','色違いの絆','🎀','スーパーコンボが同時に続いている色の数で、どの色も倍率が上がる（2色で3.5倍／3色で5倍／4色以上で6.5倍）'],
    ['combo_ins','コンボ保険','🛟','妨害やペナルティでスーパーコンボが減る時、減る量が半分になる'],
    ['first_ring','初撃の指輪','🥊','役のある旗が1つだけの色（×1）を、×2として数える'],
+   ['time_scarf','時のスカーフ','🧣','1ターンを3秒以内にカードを置くと5倍、5秒以内で3倍、10秒以内で2倍、それより遅いと0.75倍。（wave中のすべてのターンで守らないと駄目。1回でも遅れたらその段階になる。waveが変わるとリセット）'],
    ['parry_gauntlet','パリィの籠手','🥋','パリイに成功すると、その旗の色のスーパーコンボが+3される（ふつうは+1）'],
    ['foresight','予知の水晶','🔮','妨害の警告が、1ターン前ではなく3ターン前に出る'],
    ['rod','避雷針','⚡','旗を狙う妨害は、必ずカードが一番少ない旗を狙う'],
@@ -8913,7 +8921,7 @@ function accPriceBase(d){
   const id=d.id;
   if(id.startsWith('super15_')) return 100; if(id.startsWith('super2_')) return 150; if(id.startsWith('blade_')) return (COMBO_BLADES[d.color]||{}).price||350;
   if(id==='sp_double') return 150; if(id.endsWith('_out')) return 120;
-  { const NP={almost_ring:100,big_bracelet:150,small_bracelet:150,rainbow_brooch:150,tiara:200,medal:250,sandal:150,first_badge:120,last_badge:120,abacus:150,haggle:150,piggy:120,shield_gold:200,fang:150,thorns:200,last_stand:200,full_pride:150,discard_glove:200,lantern:150,pocket:150,charm_curse:100,antidote:100,combo_bank:200,color_bond:200,combo_ins:150,first_ring:150,parry_gauntlet:150,foresight:150,rod:100,slow_chain:150,rage_bell:200,saving_anklet:120,union_bond:150,gambler:100}; if(NP[id]) return NP[id]; }   // 新しい40個の基本の値段（ここで調整）
+  { const NP={almost_ring:100,big_bracelet:150,small_bracelet:150,rainbow_brooch:150,tiara:200,medal:250,sandal:150,first_badge:120,last_badge:120,abacus:150,haggle:150,piggy:120,shield_gold:200,fang:150,thorns:200,last_stand:200,full_pride:150,discard_glove:200,lantern:150,pocket:150,charm_curse:100,antidote:100,combo_bank:200,color_bond:200,combo_ins:150,first_ring:150,parry_gauntlet:150,time_scarf:200,foresight:150,rod:100,slow_chain:150,rage_bell:200,saving_anklet:120,union_bond:150,gambler:100}; if(NP[id]) return NP[id]; }   // 新しい40個の基本の値段（ここで調整）
   if(id.startsWith('sp_')) return id==='sp_shuffle'?60:100;
   if(id==='yaku_only') return 200; if(id==='role_royal') return 250; if(id==='role_wedge') return 200; if(id.startsWith('role_')) return 150;
   if(id==='glass') return 200;
