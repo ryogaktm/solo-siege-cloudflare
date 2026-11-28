@@ -3698,7 +3698,8 @@ function init(){
   document.getElementById('topCharBest').textContent=rk(bestTotal);
   waveSnapTake(); pickHowTip();
   render(); layoutHand(true);
-  { const openStartDeck=()=>{ showDeckBuild(0,'最初の山札',()=>{ try{ lgCheck('start'); }catch(e){} render(); layoutHand(true); openRanking(true,{onBack:openStartDeck}); }); dbPhase=2; renderDeckBuild(); }; openStartDeck(); } // 最初は山札を見せるだけ（入れ替えなし）。ランキングから戻るとここへ戻る
+  if(CHARACTER&&['ミジンコ','ミジンコリーダー','ミジンコキング'].includes(CHARACTER.mon)){ try{ lgCheck('start'); }catch(e){} render(); layoutHand(true); }   // ミジンコは、最初の山札の確認も敵ランキングも出さず、そのまま戦闘画面にする
+  else  { const openStartDeck=()=>{ showDeckBuild(0,'最初の山札',()=>{ try{ lgCheck('start'); }catch(e){} render(); layoutHand(true); openRanking(true,{onBack:openStartDeck}); }); dbPhase=2; renderDeckBuild(); }; openStartDeck(); } // 最初は山札を見せるだけ（入れ替えなし）。ランキングから戻るとここへ戻る
 }
 let deckUids=new Set(); // 山札メンバーのuid（盤面に置くとカードがコピーされるためフラグでなくuidで管理）
 /* ===== 山札構築（1ゲーム通して同じ山札。大山札から入れ替え） ===== */
