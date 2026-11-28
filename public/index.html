@@ -1697,7 +1697,7 @@ const MON_SKILL={   // モンスターが自分のキャラになった時の特
   'ミイラ':{kind:'treasure',name:'過去の財宝',icon:'🏺',desc:'紫のスーパーコンボを1失う代わりに、この戦いで手に入るお金が2倍になります。'},
   'ガーゴイル':{kind:'fire',name:'ファイアブレス',icon:'🔥',desc:'赤のスーパーコンボを5減らす代わりに、敵の今のHPを3分の1減らします。（赤のスーパーコンボが5以上ないと使えません）'},
   'ゾンビ':{name:'蘇り',icon:'🧟',desc:'体質：HPが0になると、緑のスーパーコンボ5を払って、自動で半分のHPで生き返ります。（緑が5以上ある時だけ）そのかわり、蘇ると5ターン消費し、次の戦いは最大HPが半分になります。'},
-  'モンク':{kind:'charge',name:'ためる',icon:'🧘',desc:'次の攻撃の攻撃力が半分になる代わりに、その次の攻撃の攻撃力が2倍になります。'},
+  'モンク':{kind:'charge',name:'ためる',icon:'🧘',cost:{count:2},desc:'ターンを5つ使う代わりに、次の攻撃の攻撃力が2倍になる。'},
   '侍':{kind:'coin',name:'銭投げ',icon:'🪙',get desc(){ return `所持金×${MONSK.samuraiMul}のダメージを敵に与えます。（所持金は0になります／ゲームを通して${MONSK.samuraiMax}回まで）`; }},
   '農夫':{kind:'harvest',name:'収穫祭',icon:'🌾',desc:'次のターンに、HPが100回復します。'},
   '騎士':{kind:'armed',name:'完全武装',icon:'🛡',desc:'赤のスーパーコンボを3減らす代わりに、このwaveの間、武器カードの攻撃力が2倍になります。（カードを置く条件は同じ）'},
@@ -1717,14 +1717,14 @@ const MON_SKILL_NEW={
   '幽霊':{kind:'phase',name:'すり抜け',icon:'👻',cost:{hp:20},desc:'次に来る敵の妨害を1つ消す。'},
   'ゴーレム':{kind:'stonebody',name:'石の体',icon:'🗿',cost:{combo:['green',1]},desc:'このwaveは受けるダメージが4分の1になる。'},
   '忍者':{kind:'nitou',name:'2回攻撃',icon:'🥷',cost:{hp:50},desc:'このターン、もう1回動ける（1ターンに2回動ける）。敵の予測に時計マークが1つ入り、その分だけ敵の動きもターンも止まる。'},
-  '魔女':{kind:'cauldron',name:'呪いの鍋',icon:'🧙',cost:{hp:50},desc:'墓地からランダムに2枚、手札に戻す。'},
+  '魔女':{kind:'cauldron',name:'呪いの鍋',icon:'🧙',cost:{count:2},desc:'染め直しのカードを手札に加える。'},
   'ミノタウロス':{kind:'stampede',name:'猛進',icon:'🐃',cost:{combo:['red',1]},desc:'閉じた旗のうち一番強い旗の攻撃力を2倍にする（そのwaveだけ）。'},
-  'クラーケン':{kind:'tentacle',name:'8本の足',icon:'🐙',cost:{hp:30},desc:'未完成の旗の数字カードを1枚手札に戻して、山札から1枚引く。'},
+  'クラーケン':{kind:'tentacle',name:'8本の足',icon:'🐙',cost:{count:2},desc:'旗の数字カードを1枚、手札の数字カードと交換する。（完成した旗でも交換できる）'},
   'グリフォン':{kind:'dive',name:'急降下',icon:'🦅',cost:{combo:['yellow',1],hp:50},desc:'次の一斉攻撃の攻撃力を3倍にする。'},
   'キメラ':{kind:'chimera',name:'3つの顔',icon:'🦁',cost:{hp:40},desc:'ぬめり・骨の盾・すり抜け・呪いの鍋・猛進・急降下のうち、今使えるものからランダムに1つ発動する。'},
   '山賊王':{kind:'plunder',name:'強奪',icon:'🏴‍☠️',cost:{count:2},desc:'ターンを5つ使う代わりに、アクセサリー獲得条件（パネルのマス）のどれか1つを、ランダムでクリアする。'},
   '海賊王':{kind:'tmap',name:'宝の地図',icon:'🗺',cost:{hp:50},desc:'敵が出そうとしているカードを手札のカードと交換出来る。(敵の攻撃予測に出てるカードのみ)'},
-  '空賊王':{kind:'airraid',name:'空襲',icon:'🛩',cost:{hp:50},desc:'手札の数字カードを全て一気に置く。(使い切らないといけない、役が全て揃ってwaveが終われば止まる)'},
+  '空賊王':{kind:'airraid',name:'空襲',icon:'🛩',cost:{hp:50},desc:'手札の数字カードを全て一気に置く。(ターンを消費しない。使い切らないといけない、役が全て揃ってwaveが終われば止まる)'},
   '猛牛の戦車':{kind:'rush',name:'突進',icon:'🐂',cost:{combo:['red',1]},desc:'次の一斉攻撃で、敵と自分の攻撃力が5倍。'},
   '暗黒の傭兵':{kind:'hire',name:'雇われ仕事',icon:'💼',cost:{combo:['blue',1],hp:10,gold:20},desc:'お金を払って、好きな軍師カードを1枚、手札に加える（その戦いの間だけ）。'},
   '暗黒騎士の師匠':{kind:'lead',name:'導く',icon:'🧭',cost:{combo:['purple',1]},desc:'閉じた旗のうち一番弱い旗の攻撃力を、一番強い旗と同じにする（そのwaveだけ）。'},
@@ -1750,8 +1750,8 @@ const MON_SKILL_NEW={
   '全ての邪悪を背負った魔王':{kind:'sacrifice',name:'生贄',icon:'🩸',cost:{hp:100},desc:`体力100を払って、好きな1色のスーパーコンボを${SKP.sacrifice}増やす。`},
   '魔王の親衛兵':{kind:'cheer',name:'応援',icon:'📣',cost:{gold:20},desc:'このwaveの間、出した数字カードは必ず+1される。（最大10）'},
   '四天王もどき':{kind:'mimic',name:'見よう見まね',icon:'🎭',cost:{gold:10,hp:10,comboBest:1,count:3},desc:'直前の自分の行動と、同じ行動をもう1回する。数字カードや装備を置いた直後なら、同じカードの写しをもう1枚、好きな旗に置く。軍師カードの直後なら、同じ効果をもう1回。特殊技の直後なら、その技をもう1回（その技のコストは払わない）。見よう見まね自身は真似できない。使うたびにお金10G・体力10・スーパーコンボ1（一番多い色から）を払う。1戦に3回まで。どれか1つでも足りないと使えない。'},
-  '最弱の四天王':{name:'奴は最弱',icon:'😴',desc:'体質：敵が油断する。戦いの最初の妨害が5ターン遅れる。'},
-  '普通の四天王':{name:'普通が一番',icon:'🙂',desc:'体質：5と6の数字カードは、どの色としても使える。'},
+  '最弱の四天王':{kind:'feint',name:'猫だまし',icon:'🐱',cost:{hp:20},desc:'この先の敵の妨害技を、2ターン遅らせる。'},
+  '普通の四天王':{kind:'finish',name:'フィニッシュ',icon:'🏁',cost:{count:2},desc:'赤のインフィニティカード（赤♾️）を手札に加える。'},
   'たまたま四天王':{kind:'dice',name:'たまたま',icon:'🎲',cost:{count:3},desc:'サイコロを振る。1：何も起きない／2：100G／3：体力が全回復／4：手札の数字カード1枚が10になる／5：次の敵の妨害が消える／6：敵の体力が最大の1割減る。'},
   '影の四天王':{name:'影分身',icon:'👥',desc:'体質：旗を狙う敵の妨害が、50%の確率で外れる。'},
   'アンチ四天王':{kind:'anti',name:'アンチ',icon:'🚫',cost:{count:2},desc:'敵がかけている効果（色封じ・コンボダウン・マイナスレイン・暗闇・防御）を全部打ち消す。'},
@@ -1760,14 +1760,14 @@ const MON_SKILL_NEW={
   '四天王の元締め':{name:'顔が利く',icon:'🤵',desc:'体質：お店の品ぞろえを、1回の準備につき1回、入れ替えられる。'},
   '最強の四天王':{name:'最強の証明',icon:'🏆',desc:'体質：閉じた旗が全部役ありなら、総攻撃力が2倍になる。'},
   '魔王の影':{kind:'shadow',name:'影うつし',icon:'🪞',cost:{count:1},desc:'閉じた旗を1つ選ぶ。その3枚の写しを、空の旗に置いて閉じる。'},
-  '魔王の化身':{kind:'usurp',name:'乗っ取り',icon:'👿',cost:{combo:['red',1]},desc:'敵の今の攻撃力の1割を、自分の攻撃力に足す（そのwaveだけ）。'},
+  '魔王の化身':{kind:'usurp',name:'乗っ取り',icon:'👿',cost:{combo:['red',1]},desc:'敵の今の攻撃力の1割を吸い取って、自分の攻撃力に足す（そのwaveだけ）。'},
   '不死身の魔王':{name:'不死身',icon:'♾',desc:'体質：1戦に1回、体力が0になっても全回復で生き返る。一度蘇ると、そのWAVEの途中から、以降ずっと攻撃力が2倍。'},
   '深淵の魔王':{kind:'bloodwrite',name:'血文字',icon:'✒',cost:{hp:50},desc:'体力50を払って、手札の数字カード1枚を、好きな色・好きな数字に書き換える。'},
   '終焉の魔王':{kind:'end',name:'終焉',icon:'🌌',cost:{hp:100},desc:'体力100を払って、この戦いの残りの「攻撃力×2」の予定を全部消す。'},
   '滅びの化身':{kind:'annihilate',name:'滅ぼす',icon:'☠',cost:{allCombo:3},desc:'すべての色のスーパーコンボを3ずつ払って、敵を倒す。（5色すべてが3以上ないと使えません）'},
   '星を喰らうもの':{kind:'stareat',name:'星喰い',icon:'⭐',cost:{comboAll:'yellow'},desc:'黄（★）のスーパーコンボを全部食べる。食べた1つにつき、敵の最大体力の3%のダメージを与える。'},
   '次元を砕く者':{kind:'dimension',name:'次元移動',icon:'🌀',cost:{count:3},desc:'旗に置いてある自分のカード1枚を、別の未完成の旗へ移す。'},
-  '時の支配者':{kind:'rewind',name:'巻き戻し',icon:'⏪',cost:{count:2},desc:'ターン数を5戻す。敵の攻撃力の上昇も5ターン分戻る。妨害の予定はそのまま。'},
+  '時の支配者':{kind:'rewind',name:'巻き戻し',icon:'⏪',cost:{count:2},desc:'そのwaveの始まりの状態に戻る。（盤面・手札・山札・敵のターン・スーパーコンボも戻る。体力・お金は戻らない）'},
   '世界の終わり':{kind:'doomsday',name:'終末',icon:'🌍',cost:{hpPct:50},desc:'今の体力の半分を払って、敵の今の体力を半分にする。'},
   '全てを無に帰すもの':{kind:'win',name:'無に帰す',icon:'⚫',cost:{},desc:'敵のHPが0になる。使用回数は無制限。'},
   '竜騎士':{kind:'eye',name:'上空からの目',icon:'🦅',cost:{hp:35},desc:'山札の上5枚を見て、好きな1枚を引く。（残りの4枚は山札の上に残る）'},
@@ -1870,7 +1870,7 @@ SKFN.airraid=m=>{
   if(!hand.some(c=>c.kind==='troop')) return hint('手札に数字カードがありません。',true);
   showConfirm('🛩 空襲：手札の数字カードを全部、一気に置きます。\n使い切るまで止まりません（新しく引いた数字カードも置きます）。\n役が揃ってwaveが終わったら止まります。使いますか？',async()=>{
     if(busy||pending||!skPay(m)) return; render();
-    const w0=totalWaves; let n=0;
+    const w0=totalWaves, bl0=bulletLeft; let n=0;
     while(!gameEnded && totalWaves===w0){
       await waitIdle(); if(gameEnded||totalWaves!==w0) break;
       const hi=hand.findIndex(c=>c.kind==='troop'); if(hi<0) break;
@@ -1880,10 +1880,10 @@ SKFN.airraid=m=>{
         cs.forEach(c=>{ if(c.color===card.color) sc+=2; if(c.value===card.value) sc+=2; if(Math.abs(c.value-card.value)===1) sc+=1; });
         if(cs.length===2){ try{ const ev=evaluate({cards:f.cards.concat(card)}); if(ev&&ev.mult>1) sc+=20+ev.mult; else sc-=3; }catch(e){} }
         if(sc>bs){ bs=sc; best=fi; } });
-      busy=false; picked=null; if(!playOnFlag(hi,best,null,true)) break; n++;
+      busy=false; picked=null; bulletLeft=Math.max(bulletLeft,1); if(!playOnFlag(hi,best,null,true)) break; n++;   // ターンを消費しない
       await new Promise(r=>setTimeout(r,250));
     }
-    await waitIdle(); hint(`🛩 空襲！ ${n}枚を一気に置いた。`,true); render(); try{ layoutHand(false); }catch(e){} });
+    bulletLeft=Math.min(bulletLeft,bl0); await waitIdle(); hint(`🛩 空襲！ ${n}枚を一気に置いた。（ターンは消費しない）`,true); render(); try{ layoutHand(false); }catch(e){} });
 };
 SKFN.rush=m=>{ if(atkFx.rush) return hint('すでに突進の準備ができています。',true); if(!skPay(m)) return; atkFx.rush=true; skDone('🐂 突進！ 次の一斉攻撃は、敵と自分の攻撃力が5倍になる。'); };
 SKFN.hire=m=>{
@@ -2047,12 +2047,20 @@ SKFN.bunshin=m=>{
   picked=null;   // 手札がいっぱいなら、先に捨てるカードを自分で選ぶ。そのあとで複製のカードを手札に加える
   trimHand(()=>{ hand.push({kind:'tactics',...TACTICS.find(t=>t.type==='duplicate'),uid:uid(),temp:true}); skDone('🥷 分身！ 複製のカードが手札に来た。（この戦いの間だけ）'); },1);
 };
-SKFN.tentacle=m=>{
-  const fl=ownFlagTroops(); if(!fl.length) return hint('未完成の旗に、戻せる数字カードがありません。',true);
-  pickDialog('🐙 8本の足：どのカードを手札に戻す？', fl.map(x=>({label:`旗${x.fi+1}：${cardDisplayName(x.c)}`})), a=>{
-    const x=fl[a], f=flags[x.fi], ci=f?f.cards.findIndex(c=>c&&c.uid===x.c.uid):-1; if(ci<0||f.closed) return hint('盤面が変わったので、もう一度やり直してください。',true);
-    if(!skPay(m)) return; const c=f.cards.splice(ci,1)[0]; delete c.autoPlaced; delete c.autoFresh; if(c.origValue!==undefined){ c.value=c.origValue; delete c.origValue; } hand.push(c); const r=autoRefill(1);
-    skDone(`🐙 8本の足！ 旗${x.fi+1}の${cardDisplayName(c)}を手札に戻して、${r.length?'1枚引いた':'（山札が引けなかった）'}。`); });
+SKFN.tentacle=m=>{   // 8本の足：旗の数字カードと手札の数字カードを交換（完成した旗でも可）
+  const fl=[]; flags.forEach((f,fi)=>f.cards.forEach(c=>{ if(c&&c.kind==='troop'&&!c.enemyCard&&!c.autoPlaced) fl.push({fi,c}); }));
+  const hs=hand.map((c,i)=>({c,i})).filter(x=>x.c&&x.c.kind==='troop');
+  if(!fl.length) return hint('旗に、入れ替えられる数字カードがありません。',true); if(!hs.length) return hint('手札に数字カードがありません。',true);
+  pickDialog('🐙 8本の足：旗のどのカードを入れ替える？', fl.map(x=>({label:`旗${x.fi+1}${flags[x.fi].closed?'（完成）':''}：${cardDisplayName(x.c)}`})), a=>{
+    const x=fl[a];
+    pickDialog('🐙 手札のどのカードと入れ替える？', hs.map(h=>({label:cardDisplayName(h.c)})), b=>{
+      const f=flags[x.fi], ci=f?f.cards.findIndex(c=>c&&c.uid===x.c.uid):-1, hi=hand.findIndex(c=>c&&c.uid===hs[b].c.uid);
+      if(ci<0||hi<0) return hint('盤面が変わったので、もう一度やり直してください。',true);
+      if(!skPay(m)) return;
+      const fc=f.cards[ci], hc=hand[hi]; if(fc.origValue!==undefined){ fc.value=fc.origValue; delete fc.origValue; } delete fc.autoFresh;
+      f.cards[ci]=hc; hand[hi]=fc; try{ refreshClosedFlags(); }catch(e){}
+      skDone(`🐙 8本の足！ 旗${x.fi+1}の${cardDisplayName(fc)}と、手札の${cardDisplayName(hc)}を入れ替えた。`); try{ endCheck(); }catch(e){} });
+  });
 };
 SKFN.cheer=m=>{ if(cheerOn) return hint('すでに応援しています。',true); if(!skPay(m)) return; cheerOn=true; skDone('📣 応援！ このwaveの間、出した数字カードは必ず+1される。'); };
 SKFN.wall=m=>{ if(guardOn) return hint('すでに鉄壁で守っています。',true); if(!skPay(m)) return; guardOn=true; syncGuardFx(); skDone('🧱 鉄壁！ このwaveの間、受けるダメージが半分になる。'); };
@@ -2111,7 +2119,20 @@ SKFN.shadow=m=>{
     dst.cards=src.cards.map(c=>({...c,uid:uid(),temp:true})); dst.closed=true; dst.closeSeq=++closeSeqCounter; dst.result={...src.result}; dst.baseCombo=src.baseCombo; dst.symbolColor=src.symbolColor; dst.comboMult=src.comboMult; dst.sheetSum=src.sheetSum; dst.eqBonus=src.eqBonus;
     addScore(dst.result.base||0); skDone(`🪞 影うつし！ 旗${cl[a].i+1}の写しを、空の旗に置いて閉じた。`); try{ endCheck(); }catch(e){} render(); });
 };
-SKFN.usurp=m=>{ const e=currentEnemyAtk(), d=Math.floor(e*SKP.usurpRate); if(d<=0) return hint('奪える攻撃力がありません。',true); if(!skPay(m)) return; addScore(d); skDone(`👿 乗っ取り！ 敵の攻撃力の1割（${fmtCompact(d)}）を自分の攻撃力に足した。`); };
+SKFN.charge=m=>{   // ためる：ターンを5つ使って、次の攻撃を2倍にする
+  if(!skPay(m)) return;
+  for(let k=0;k<5&&!gameEnded&&playerHp>0;k++){ try{ advanceTurn(null); }catch(e){ break; } }
+  if(!gameEnded){ monkQ.push(2); skDone('🧘 ためる！ ターンを5つ使って、次の攻撃の攻撃力が2倍になる。'); }
+};
+SKFN.feint=m=>{   // 猫だまし：この先の妨害を2ターン遅らせる
+  const ks=Object.keys(enemySched).map(Number).filter(t=>t>enemyTurn&&isDisEv(enemySched[t])).sort((a,b)=>b-a);
+  if(!ks.length) return hint('この先に妨害の予定がありません。',true); if(!skPay(m)) return;
+  ks.forEach(t=>{ const ty=enemySched[t]; delete enemySched[t]; let n=t+2; while(enemySched[n]) n++; enemySched[n]=ty; });
+  skDone('🐱 猫だまし！ この先の妨害が2ターン遅れた。');
+};
+SKFN.finish=m=>{ if(!skPay(m)) return; giveHandCard({kind:'tactics',...TACTICS.find(t=>t.type==='darius'),uid:uid(),temp:true}); skDone('🏁 フィニッシュ！ 赤のインフィニティカードが手札に来た。'); };
+SKFN.cauldron=m=>{ if(!skPay(m)) return; giveHandCard({kind:'tactics',...TACTICS.find(t=>t.type==='redye'),uid:uid(),temp:true}); skDone('🧙 呪いの鍋！ 染め直しのカードが手札に来た。'); };
+SKFN.usurp=m=>{ const e=currentEnemyAtk(), d=Math.floor(e*SKP.usurpRate); if(d<=0) return hint('奪える攻撃力がありません。',true); if(!skPay(m)) return; addScore(d); usurpMul*=(1-SKP.usurpRate); skDone(`👿 乗っ取り！ 敵の攻撃力の1割（${fmtCompact(d)}）を吸い取って、自分の攻撃力に足した。`); };
 SKFN.bloodwrite=m=>{
   const T=hand.filter(c=>c.kind==='troop'); if(!T.length) return hint('手札に数字カードがありません。',true);
   pickDialog('✒ 血文字：どのカードを書き換える？', T.map(c=>({html:cardLabelHtml(c)})), a=>{
@@ -2140,7 +2161,12 @@ SKFN.dimension=m=>{
   const sc={kind:'tactics',...TACTICS.find(t=>t.type==='guidance'),uid:uid(),temp:true}; busy=false; pending={type:'guidance',step:0,handUid:sc.uid,skillCard:sc}; playSfx('combo'); render();
   hint('🌀 次元移動！ 動かしたいカードがある旗をタップ');
 };
-SKFN.rewind=m=>{ if(enemyTurn<=0) return hint('戻せるターンがありません。',true); if(!skPay(m)) return; const b=enemyTurn; enemyTurn=Math.max(0,enemyTurn-SKP.rewind); skDone(`⏪ 巻き戻し！ ターンが${b}→${enemyTurn}に戻った。敵の攻撃力の上昇も戻った。`); };
+SKFN.rewind=m=>{   // 巻き戻し：waveの始まりに戻る（盤面・手札・山札・敵のターン・スーパーコンボ）
+  if(!waveSnap) return hint('戻れる地点がありません。',true); if(!skPay(m)) return;
+  const q=JSON.parse(JSON.stringify(waveSnap)); flags=q.flags; hand=q.hand; activeDeck=q.activeDeck; grandDeck=q.grandDeck; graveyard=q.graveyard; enemyTurn=q.enemyTurn; enemySched=stripDisabledEv(q.enemySched||{}); carryMap=q.carryMap||{}; scSpent=q.scSpent||{}; score=q.score; displayedScore=q.score; turnCounter=q.turnCounter; hostCarry=q.hostCarry||0; poisonPenalty=q.poisonPenalty||0; haunt=q.haunt||{}; lastFi=q.lastFi;
+  bulletLeft=0; enemyFreeze=0; prevSnap=null; guardOn=false; guardQ=false; resetBattleRound(); try{ clearKO(); }catch(e){}
+  skDone('⏪ 巻き戻し！ このwaveの始まりに戻った。（スーパーコンボも戻った）'); try{ layoutHand(true); }catch(e){}
+};
 SKFN.doomsday=m=>{ if(!(bossHp>1)) return; const D=Math.floor(bossHp/2); if(!skPay(m)) return; strikeBoss(D,`🌍 終末！ 敵の体力が半分（${fmtCompact(D)}）になった。`,'doomsday',D); };
 SKFN.win=m=>{ if(!(bossHp>0)) return; if(!skPay(m)) return; const D=bossHp; strikeBoss(D,'👑 勝つ！ 無条件で勝利した。','win',D); };
 function cardLabelHtml(c){ if(c.kind==='troop') return `<span style="color:${CFILL[c.color]}">■</span> ${cardDisplayName(c)}`; return cardDisplayName(c); }
@@ -2917,8 +2943,6 @@ function addWaveCurses(){
 const DISABLED_EVENTS=['comboreset'];   // 一旦無効にしている敵イベント（予定表から外す）。戻すときは空にする
 const stripDisabledEv=sc=>{ Object.keys(sc).forEach(k=>{ if(DISABLED_EVENTS.includes(sc[k])) delete sc[k]; }); return sc; };
 function genSchedule(){ const sc=stripDisabledEv(genSchedule0());
-  if(monIs('最弱の四天王')&&waveAttempt<=1){ const ks=Object.keys(sc).map(Number).filter(t=>sc[t]!=='rage'&&isDisEv(sc[t])).sort((a,b)=>a-b);   // 奴は最弱：戦いの最初の妨害が遅れる
-    if(ks.length){ const t0=ks[0], ty=sc[t0]; delete sc[t0]; let t=t0+SKP.weak; while(sc[t]) t++; sc[t]=ty; } }
   return sc; }
 function genSchedule0(){
   const w=WAVES[stageIndex];
@@ -2952,7 +2976,7 @@ function enemyAtkAt(t){
   let mult=1, te=t;
   for(let k=1;k<=t;k++){ const n=slowN(k); if(enemySched[k]==='rage') mult*=1+(BALANCE.rageMultiplier-1)*(hasAcc('rage_bell')?Math.max(0,1-ACC_NEW.bell*accX()):1)*Math.pow(0.5,n); if(n) te-=(1-Math.pow(0.5,n)); }   // 殴る：重ね掛けで1回なら上昇も攻撃力×2の増え分も1/2（×2→×1.5）、2回で1/4…
   const fk=FLAG_COUNT/BALANCE.flagCountAtkBase;
-  return Math.round((w.atk + w.grow*(hasAcc('slow_chain')?Math.max(0,1-ACC_NEW.chain*accX()):1)*te)*fk*mult*monAtkMult);
+  return Math.round((w.atk + w.grow*(hasAcc('slow_chain')?Math.max(0,1-ACC_NEW.chain*accX()):1)*te)*fk*mult*monAtkMult*usurpMul);
 }
 const ACC_PARAM={quickTurns:12, quickMul:5, quickMulNoRole:2, quickTurns2:15, quickMul2:1.5, quickMulNoRole2:1.1};   // 早撃ちのブーツ：このターン以内に全部の旗を完成させて攻撃すると、総攻撃力がこの倍になる（倍の腕輪で増え分が2倍）
 function quickMult(t,noRole){   // 12ターン以内：全部役あり×5／役なし混じり×2。15ターン以内：×1.5／×1.1（倍の腕輪で増え分が2倍）
@@ -3121,6 +3145,9 @@ let carryMap={}, scSpent={}, frozenMults={};   // scSpent＝この戦いで、�
 //  // carryMap: 色→前のwaveまでに続いているスーパーコンボの直近の倍数（役のあった色は全部持ち越し。次のwaveでその色の役が無いと消える）
 const carryTxt=()=>Object.keys(carryMap).map(c=>c[0]+'×'+carryMap[c]).join(',')||'-';
 let defendOn=false;   // 防御カード：このwaveは攻撃せず、攻撃力×2で防御する
+let usurpMul=1;   // 乗っ取り：そのwaveの敵の攻撃力（吸い取った分だけ下がる）
+let waveSnap=null;   // 巻き戻し：waveの始まりの状態
+function waveSnapTake(){ try{ waveSnap=JSON.parse(JSON.stringify({flags,hand,activeDeck,grandDeck,graveyard,enemyTurn,enemySched,carryMap,scSpent,score,turnCounter,hostCarry,poisonPenalty,haunt,lastFi})); }catch(e){ waveSnap=null; } }
 let scarfWorst=0, scarfAt=Date.now(), scarfN=0;   // 時のスカーフ：このwaveで一番遅かったターンの段階（0=まだ/1=3秒/2=5秒/3=10秒/4=超過）
 function scarfTier(sec){ return sec<=3?1:sec<=5?2:sec<=10?3:4; }
 function scarfRestart(){ scarfAt=Date.now(); }
@@ -3179,7 +3206,7 @@ function barrierMult(){
   return on?Math.pow(0.5,accX()):1;
 }
 function resetBattleRound(){
-  scarfReset(); fireOn=false; cheerOn=false; try{ document.body.classList.remove('fire-on'); }catch(e){}
+  scarfReset(); usurpMul=1; fireOn=false; cheerOn=false; try{ document.body.classList.remove('fire-on'); }catch(e){}
   gloveUsed=0; copyN=0; armedOn=false; mountOn=false;   // 模造品の倍化・完全武装は、1つのwaveの間だけ
   frozenMults={}; frozenHost={}; bashRateNow=DIS_PARAM.bashRate; bashRateHist=[bashRateNow];   // 斧の命中率は、攻撃して次のwaveになったら元に戻る
   dlog('info',{msg:'敵ラウンドリセット（攻撃後/次ステージ）',superCarryKept:carryTxt()});
@@ -3669,7 +3696,7 @@ function init(){
   document.getElementById('topCharName').textContent=CHARACTER.name;
   document.getElementById('topCharSpr').innerHTML=charSpr(CHARACTER,50,true);
   document.getElementById('topCharBest').textContent=rk(bestTotal);
-  pickHowTip();
+  waveSnapTake(); pickHowTip();
   render(); layoutHand(true);
   { const openStartDeck=()=>{ showDeckBuild(0,'最初の山札',()=>{ try{ lgCheck('start'); }catch(e){} render(); layoutHand(true); openRanking(true,{onBack:openStartDeck}); }); dbPhase=2; renderDeckBuild(); }; openStartDeck(); } // 最初は山札を見せるだけ（入れ替えなし）。ランキングから戻るとここへ戻る
 }
@@ -3831,7 +3858,7 @@ function isLocked(f){ return f.lockedUntil>turnCounter; }
 function isAlexanderCard(c){ return c.type==='alexander' || c.short==='青♾️' || c.label==='青♾️'; }
 function isDariusCard(c){ return c.type==='darius' || c.short==='赤♾️' || c.label==='赤♾️'; }
 function isWildCard(c){ return c.kind==='wild' || isAlexanderCard(c) || isDariusCard(c); }
-function cardColors(c){ if(c.kind==='troop'&&(c.value===5||c.value===6)&&!c.voided&&monIs('普通の四天王')) return GAME_COLORS.slice(); return c.voided ? ['void'+c.uid] : (c.mixed ? [c.color, c.altColor] : [c.color]); }
+function cardColors(c){ return c.voided ? ['void'+c.uid] : (c.mixed ? [c.color, c.altColor] : [c.color]); }
 function colorsMatch(c1, c2){ return cardColors(c1).some(x=>cardColors(c2).includes(x)); }
 function pastelize(hex, whiteMix){
   const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
@@ -4470,7 +4497,7 @@ function checkWaveOutcome(){
   if(qm>1){ try{ hint(`👢 早撃ち！ ${qTurn}ターンで完成${noRoleQ?'（役のない旗あり）':'（全部役あり）'} → 総攻撃力×${qm}`,true); playSfx('combo'); }catch(e){} }
   const accParts=accAtkParts(qTurn), coinHead=hasAcc('gambler')?Math.random()<0.5:null, coinM=coinHead===null?1:coinHead?1+ACC_NEW.coinWin*accX():ACC_NEW.coinLose, accM2=accParts.reduce((a,p)=>a*p[1],1)*coinM;
   const monkM=monkQ.length?monkQ.shift():1, fxM=(atkFx.oath?SKP.oath:1)*(atkFx.rush?5:1)*(atkFx.dive?3:1)*(provenOn()?2:1)*accM2, pAtk=rawAtk*(halved?DIS_PARAM.halfAtk:1)*plAtkMult*monkM*fxM, eAtk=enemyAtkAt(atkTurn)*(atkFx.rush?5:1)*(atkFx.slime?0.5:1);   // 突進（敵も自分も2倍）・闇の誓い（自分10倍）
-  if(atkFx.rush||atkFx.oath){ try{ stageDmgPop('player',(atkFx.oath?'🌑闇の誓い ×'+SKP.oath+' ':'')+(atkFx.rush?'🐂突進 ×2':''),'',true); }catch(e){} atkFx.rush=false; atkFx.oath=false; }
+  if(atkFx.rush||atkFx.oath){ try{ stageDmgPop('player',(atkFx.oath?'🌑闇の誓い ×'+SKP.oath+' ':'')+(atkFx.rush?'🐂突進 ×5':''),'',true); }catch(e){} atkFx.rush=false; atkFx.oath=false; }
   if(atkFx.golem&&!atkFx.dive&&!atkFx.slime) atkFx.golem=false;   // 石の体は攻撃力に影響しないので、表示なしで解除するだけ
   if(atkFx.dive||atkFx.slime){ try{ stageDmgPop('player',[atkFx.dive?'🦅急降下 ×3':'',atkFx.slime?'🐌ぬめり 敵×0.5':''].filter(Boolean).join(' '),'',true); }catch(e){} atkFx.dive=false; atkFx.golem=false; atkFx.slime=false; }   // モンク：ためる（次の攻撃が半分、その次が2倍）   // 敵の防御：次の攻撃は3割減
   if(accParts.length||coinHead!==null){ try{ const tx=accParts.map(p=>p[0]+' ×'+(Math.round(p[1]*100)/100)).concat(coinHead===null?[]:[coinHead?'🪙表！ ×'+coinM:'🪙裏… ×'+coinM]).join('  '); stageDmgPop('player',tx,'',true); hint(tx,true); }catch(e){} }
@@ -7078,7 +7105,7 @@ function advanceWaveAttempt(){
   shuffle(grandDeck); shuffle(activeDeck); removeAllCurses(); addWaveCurses();
   while(hand.length<currentHandMax()){ const c=drawFromPools(); if(!c) break; hand.push(c); }
   waveAdvancing=false; busy=false;
-  pickHowTip();
+  waveSnapTake(); pickHowTip();
   render(); layoutHand(false);
   hint(`WAVE ${waveAttempt}：${WAVES[stageIndex].name}はまだ健在…次の戦いだ。`);
 }
@@ -7143,7 +7170,7 @@ function advanceToNextStage(){
   shuffle(activeDeck); addWaveCurses();
   for(let i=0;i<currentHandMax();i++){ const c=drawFromPools(); if(c) hand.push(c); }
   waveAdvancing=false; busy=false;
-  pickHowTip();
+  waveSnapTake(); pickHowTip();
   render(); layoutHand(true);
   if(carriedIn>0){
     hint(`前の戦いの余剰ダメージ${carriedIn}が${wave.name}を襲う！`,true);
