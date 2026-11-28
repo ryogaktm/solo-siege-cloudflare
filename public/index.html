@@ -1710,7 +1710,7 @@ const MON_SKILL={   // モンスターが自分のキャラになった時の特
 };
 
 /* ===== 新しい特殊技（lv36〜）：コスト（体力・お金・スーパーコンボ・回数）を共通で扱う ===== */
-const SKP={oath:3, fireMul:3, exploreSec:5, exploreCount:3, weak:5, diceHeal:100, diceHp:0.1, shadowMiss:0.5, usurpRate:0.1, stareat:0.03, rewind:5, growAtk:3000, growHp:50, fireUp:1, sacrifice:3, spy:3};   // 体質「成長」「成長期」の増える量
+const SKP={oath:3, fireMul:3, exploreSec:5, exploreCount:3, weak:5, diceHeal:100, diceHp:0.1, shadowMiss:0.5, usurpRate:0.1, stareat:0.1, rewind:5, growAtk:3000, growHp:50, fireUp:1, sacrifice:3, spy:3};   // 体質「成長」「成長期」の増える量
 const MON_SKILL_NEW={
   'ナメクジ':{kind:'slimy',name:'ぬめり',icon:'🐌',cost:{hp:45},desc:'次の一斉攻撃で、敵の攻撃力が半分になる。'},
   'スケルトン':{kind:'boneshield',name:'骨の盾',icon:'🦴',cost:{hp:50},desc:'次に受ける敵の攻撃を1回無効にする。何度でも使えるが、続けて2つのwaveでは使えない（使ったwaveの次のwaveは休み）。'},
@@ -1765,8 +1765,8 @@ const MON_SKILL_NEW={
   '深淵の魔王':{kind:'bloodwrite',name:'血文字',icon:'✒',cost:{hp:50},desc:'体力50を払って、手札の数字カード1枚を、好きな色・好きな数字に書き換える。'},
   '終焉の魔王':{kind:'end',name:'終焉',icon:'🌌',cost:{hp:100},desc:'体力100を払って、この戦いの残りの「攻撃力×2」の予定を全部消す。'},
   '滅びの化身':{kind:'annihilate',name:'滅ぼす',icon:'☠',cost:{allCombo:3},desc:'すべての色のスーパーコンボを3ずつ払って、敵を倒す。（5色すべてが3以上ないと使えません）'},
-  '星を喰らうもの':{kind:'stareat',name:'星喰い',icon:'⭐',cost:{comboAll:'yellow'},desc:'黄（★）のスーパーコンボを全部食べる。食べた1つにつき、敵の最大体力の3%のダメージを与える。'},
-  '次元を砕く者':{kind:'dimension',name:'次元移動',icon:'🌀',cost:{count:3},desc:'旗に置いてある自分のカード1枚を、別の未完成の旗へ移す。'},
+  '星を喰らうもの':{kind:'stareat',name:'星喰い',icon:'⭐',cost:{comboAll:'yellow'},desc:'黄（★）のスーパーコンボを全部食べる。食べた1つにつき、敵の最大体力の10%のダメージを与える。'},
+  '次元を砕く者':{name:'六つの次元',icon:'🌀',desc:'体質：シート（旗）が6つになる。'},
   '時の支配者':{kind:'rewind',name:'巻き戻し',icon:'⏪',cost:{count:2},desc:'そのwaveの始まりの状態に戻る。（盤面・手札・山札・敵のターン・スーパーコンボも戻る。体力・お金は戻らない）'},
   '世界の終わり':{kind:'doomsday',name:'終末',icon:'🌍',cost:{hpPct:50},desc:'今の体力の半分を払って、敵の今の体力を半分にする。'},
   '全てを無に帰すもの':{kind:'win',name:'無に帰す',icon:'⚫',cost:{},desc:'敵のHPが0になる。使用回数は無制限。'},
@@ -3671,7 +3671,7 @@ function init(){
   bossHp=WAVES[stageIndex].threshold; foughtIdx=new Set([stageIndex]);
   displayedBossHp=bossHp;
   orgMap=new Map(); fireOn=false; waveSerial=0; boneUsedAt=null; growN=0; pocket=null; gloveUsed=0; lanternUsed=false; lastAct=null; mountOn=false; atkFx={rush:false,oath:false}; defeatCause=''; stomach=[]; topUsed=false; clearKO(); stageBgIdx=-1; playerHpMax=CHARACTER.hp||100; playerHp=playerHpMax; applyWormBody(); hpStock=CHARACTER.hpStock||0; plAtkMult=1; immortalBoost=false; zombieRevive=false; monkQ=[]; farmerHealAt=0; wallOn=false; mummyOn=false; copyN=0; armedOn=false; stoneLeft=0; possessOrig=null; possessUntil=0; bashDmg=DIS_PARAM.bashBase; bashRateNow=DIS_PARAM.bashRate; bashHist=[bashDmg]; bashRateHist=[bashRateNow]; jamArmed=false; carryMap={}; haunt={}; hostCarry=0; mushDmg=1; spec={beg:0,punch:0,guard:0,cure:0,shuffle:0,bullet:0,mon:0,mon2:0,mon3:0}; guardOn=false; defendOn=false; dbgReset(); disFired=0; resetBattleRound();
-  FLAG_COUNT=CHARACTER.flags;
+  FLAG_COUNT=monIs('次元を砕く者')?6:CHARACTER.flags;   // 次元を砕く者：シートが6つ
   applyBoardGrid();
   resetAccessories();
   grandDeck=[];
@@ -6788,7 +6788,7 @@ function fillPage(id, html){
   wrap.innerHTML=html; wrap.dataset.filled='1';
 }
 function buildHowtoPage(){
-  const FN=(CHARACTER&&CHARACTER.flags)||4;   // 旗の数はキャラで違う（4つ、王は6つ）
+  const FN=(monIs('次元を砕く者')?6:(CHARACTER&&CHARACTER.flags))||4;   // 旗の数はキャラで違う（4つ、王は6つ）
   fillPage('howtoBasic', `<div class="howto-section" id="howtoBasicSec">
     <p>${FN}つの旗にカードを3枚ずつ揃えて<b style="color:var(--gold)">封鎖</b>し、役に応じた戦力で<b style="color:var(--danger)">ボスにダメージ</b>を与えよう。役が揃うと、役ごとの倍率（×3〜×10）が掛かる。<b style="color:#f2a0cc">スーパーコンボ</b>は、象徴の色が同じ「役の旗」が2つ以上同じマークのつながりごとに、先に閉じた旗から順に<b style="color:#f2a0cc">×2、×3、×4…</b>と倍率が上がっていく。攻撃のあとも連続は続き、次のシートでは続きの倍率（例：2つ決めたあとは×4から）になる。スーパーコンボが決まらない攻撃をするとリセットされる。<b>最初のうちは倍率×${COMBO_CAP}まで・次の敵への持ち越しなし</b>。宇宙人「月の民」を倒すと、倍率の上限がなくなり、次の敵にも連続を持ち越せるようになる。役のない旗はスーパーコンボの対象外</p>
     <p style="margin-top:8px;">${FN}旗すべてが封鎖されると<b style="color:var(--gold)">一斉攻撃</b>！ <b style="color:var(--gold)">自分の戦力と敵の攻撃力がぶつかり合い、その差分だけ</b>が相手のHPを削る。自分が上回れば敵に、下回れば自分にダメージ。旗は空に戻り、敵の攻撃力もリセットされる。</p>
@@ -9612,7 +9612,7 @@ function resumeGame(){
   }catch(e){}
   try{ lgImport(st.lg); }catch(e){}
   picked=null; pending=null; gameEnded=false; busy=false; waveAdvancing=false; infoIdx=null; justClosed=[]; frozenMults={}; frozenHost={}; stageBgIdx=-1;
-  FLAG_COUNT=st.FLAG_COUNT||CHARACTER.flags;
+  FLAG_COUNT=st.FLAG_COUNT||(monIs('次元を砕く者')?6:CHARACTER.flags);
   bestTotal=loadHighScore(CHARACTER.id);
   clearKO(); applyBoardGrid();
   document.getElementById('bestTotalStat').textContent=rk(bestTotal);
