@@ -3419,6 +3419,7 @@ function applyEnemyEvent(type,target,viaCard){
   if(monIs('影の四天王')&&FLAG_EVS.includes(type)&&Math.random()<SKP.shadowMiss){ try{ takeAutoPlan(type); }catch(e){} hint(`👥 影分身！ 敵の${(EVENT_INFO[type]||{}).label||DIS_NAME[type]||type}は外れた。`,true); playSfx('combo'); return; }
   if(mountOn&&['guard','bguard','comboreset','colnull','colhalf'].includes(type)){ hint(`⛰ 山のように！ 敵の${(EVENT_INFO[type]||{}).label||type}を受け止めた。スーパーコンボは減らない。`,true); playSfx('combo'); return; }
   dlog('enemy_event',{event:type}); enemyEventFX(type);
+  try{ accStat.evHit=accStat.evHit||{}; accStat.evHit[type]=(accStat.evHit[type]||0)+1; }catch(e){}   // 取得条件：受けた敵の攻撃を数える
   if(DIS_NAME[type]){ disFired++; disCount[type]=(disCount[type]||0)+1; disLast=type; }
   if(type==='guard'||type==='bguard'){
     dis.guardN=type==='guard'?1:10; dis.guardUntil=enemyTurn+(type==='guard'?DIS_PARAM.guardTurns:DIS_PARAM.bguardTurns);
@@ -4050,6 +4051,7 @@ function willYaku(f){ try{ if(!f||f.closed||f.negated||f.cards.length<3||flagMon
 function parryFire(type){   // パリイ：妨害わざを打ち消す（旗を狙う妨害は、その予定も使い切る）
   try{ if(FLAG_EVS.includes(type)) takeAutoPlan(type); }catch(e){}
   const inf=EVENT_INFO[type]||{}, nm=(inf.label||DIS_NAME[type]||type).replace(/（.*$/,'').replace(/\(.*$/,'');
+  try{ accStat.parry=(accStat.parry||0)+1; }catch(e){}
   try{ dlog('parry',{event:type}); }catch(e){}
   try{ bigFx('⚔','パリイ！',`役が揃った瞬間、${inf.icon||''}${nm}をはじき返した`); }catch(e){}
   hint(`⚔ パリイ！ 役が揃ったのと同じタイミングで来た敵の${inf.icon||''}${nm}を打ち消した！`,true); playSfx('combo');
@@ -4501,6 +4503,7 @@ function checkWaveOutcome(){
     accStat.maxKinds=Math.max(accStat.maxKinds||0,Object.keys(nm).length); accStat.maxSame=Math.max(accStat.maxSame||0,0,...Object.values(nm)); }catch(e){}
   const atkTurn=prevSnap?prevSnap.t:enemyTurn, atkPoison=prevSnap?prevSnap.pp:poisonPenalty;
   const qTurn=prevSnap&&prevSnap.wt!=null?prevSnap.wt:waveTurns(), noRoleQ=hasNoRoleFlag(), qm=quickMult(qTurn,noRoleQ), rawAtk=Math.max(0, score-atkPoison)*qm, halved=!!dis.halfNext;
+  accStat.minAtkTurn=Math.min(accStat.minAtkTurn==null?99:accStat.minAtkTurn,qTurn);   // 取得条件：いちばん早い攻撃のターン
   if(qTurn<=ACC_PARAM.quickTurns) accStat.fastAtk=(accStat.fastAtk||0)+1;   // 取得条件：ブーツを持っていなくても数える
   if(qm>1){ try{ hint(`👢 早撃ち！ ${qTurn}ターンで攻撃 → 総攻撃力×${qm}`,true); playSfx('combo'); }catch(e){} }
   const accParts=accAtkParts(qTurn), coinHead=hasAcc('gambler')?Math.random()<0.5:null, coinM=coinHead===null?1:coinHead?1+ACC_NEW.coinWin*accX():ACC_NEW.coinLose, accM2=accParts.reduce((a,p)=>a*p[1],1)*coinM;
@@ -8607,7 +8610,7 @@ function spTargets(){   // 「特殊技+1」を付けられる先：最初から
 }
 function specRemain(k){ if(!specEnabled(k)) return 0; if(k==='mon'&&CHARACTER.monSkill&&CHARACTER.monSkill.kind==='top') return topUsed?0:1; if(k==='shuffle'&&CHARACTER.startShuffles===Infinity) return 99; return Math.max(0,specMax(k)-(spec[k]||0)); }
 /* ----- 取得条件（戦闘ごとのチェックリスト） ----- */
-function blankBattleStat(){ return {fastAtk:0,super:{},roles:{},tac:0,maxDealt:0,lowHpWin:0,overkill:0,minHp:1,turn0:0,w0:0,maxKinds:0,maxSame:0,overMax:0,tacBy:{},eq5:0,eq8:0,allSame:0,sameRun:0,maxSameRun:0}; }
+function blankBattleStat(){ return {fastAtk:0,super:{},roles:{},tac:0,maxDealt:0,lowHpWin:0,overkill:0,minHp:1,turn0:0,w0:0,maxKinds:0,maxSame:0,overMax:0,tacBy:{},eq5:0,eq8:0,allSame:0,sameRun:0,maxSameRun:0,parry:0,evHit:{},minAtkTurn:99}; }
 function goalDef(d){
   const id=d.id, S=accStat, thr=WAVES[stageIndex].threshold, cn=d.color?SHORTC(d.color):'';
   const R=(role,n)=>({tier:'easy',text:`${roleTx(role)}を${n}回完成させる`,done:()=>roleN(S,role)>=n,prog:`${Math.min(n,roleN(S,role))} / ${n}回`});
@@ -8667,6 +8670,7 @@ function extraKeys(){
   const k=[]; X_ROLE.forEach(([n])=>k.push('x_role_'+n)); X_SUPER.forEach(([n])=>k.push('x_super_'+n)); X_TWO.forEach(([n])=>k.push('x_two_'+n));
   X_EQ.forEach(([v,n])=>k.push(`x_eq_${v}_${n}`)); X_TAC.forEach(([n])=>k.push('x_tac_'+n)); X_KINDS.forEach(([n])=>k.push('x_kinds_'+n)); X_SAME.forEach(([n])=>k.push('x_same_'+n)); X_DMG.forEach(([n])=>k.push('x_dmg_'+n));
   k.push('x_allsame_1','x_allsame_3','x_hp_90','x_over_15','x_over_2','x_fast_3','x_fast_2','x_long_6');
+  k.push('x_parry_1','x_parry_2','x_parry_3','x_turn_2','x_turn_1','x_low_10','x_hit_2','x_hit_4','x_nohit_0','x_rage_1','x_notac_0');   // 戦い方・プレイスタイルの条件
   const all=allPileCards(); TACTICS_ON.filter(t=>t.type==='alexander'?CHARACTER.blueInf:t.type==='darius'?CHARACTER.redInf:true).forEach(t=>{ const have=all.filter(c=>c.kind==='tactics'&&c.type===t.type).length; if(have>=1) X_TT.forEach(([n])=>{ if(n===1||panelMakeNo>=n+1) k.push(`c_tt:${t.type}_${n}`); }); });   // 特定の軍師カードは「累計」で数える。最初は1枚でよく、パネルが進むと2枚・3枚になる
   return k;
 }
@@ -8685,6 +8689,13 @@ function extraDef(key){
     case 'same': return {text:`同じ役の旗を${n}つ以上そろえた状態で攻撃する`,lv:f(X_SAME)[1],done:()=>S.maxSame>=n};
     case 'dmg': { const q=Math.round(thr*n/100); return {text:`1回の攻撃で敵に${q}以上のダメージを与える`,lv:f(X_DMG)[1],done:()=>S.maxDealt>=q,prog:`最高 ${Math.min(q,S.maxDealt)} / ${q}`}; }
     case 'allsame': return n===3?{text:'全部の旗の象徴色（旗の色）をそろえた攻撃を、3回連続でする',lv:6,done:()=>(S.maxSameRun||0)>=3,prog:`${Math.min(3,S.maxSameRun||0)} / 3回`}:{text:'全部の旗の象徴色（旗の色）をそろえて攻撃する',lv:4.5,done:()=>!!S.allSame};
+    case 'parry': return cnt(`パリィを${n}回成功させる（役が揃うのと同じタイミングで来た敵の妨害をはじく）`,()=>S.parry||0,n,'回',f([[1,2],[2,3.5],[3,5]])[1]);
+    case 'turn': { const base=FLAG_COUNT*3, lim=base+n; return {text:`${lim}ターン以内に、旗を全部完成させて攻撃する`,lv:n===1?4.5:2.5,done:()=>(S.minAtkTurn==null?99:S.minAtkTurn)<=lim,prog:(S.minAtkTurn!=null&&S.minAtkTurn<99)?`最短 ${S.minAtkTurn}ターン`:''}; }
+    case 'low': return {text:'体力が1割以下まで減っても、耐えて敵を倒す',lv:6,final:true,done:()=>S.minHp<=0.1,prog:`最低体力 ${Math.round(S.minHp*100)}%`};
+    case 'hit': { const g=()=>Object.keys(S.evHit||{}).filter(k=>k!=='rage').reduce((a,k)=>a+S.evHit[k],0); return cnt(`敵の妨害わざ（封鎖・毒・ボムなど）を${n}回受ける`,g,n,'回',n>=4?3:1.5); }
+    case 'nohit': return {text:'敵の妨害わざを1回も受けずに敵を倒す（パリィではじくのはOK）',lv:3.5,final:true,done:()=>Object.keys(S.evHit||{}).filter(k=>k!=='rage').every(k=>!S.evHit[k])};
+    case 'rage': return {text:'敵が激怒（攻撃力×2）しても、耐えて敵を倒す',lv:2.5,final:true,done:()=>((S.evHit||{}).rage||0)>=1};
+    case 'notac': return {text:'軍師カードを1枚も使わずに敵を倒す',lv:4,final:true,done:()=>(S.tac||0)===0};
     case 'hp': return {text:'体力が90%を切らずに敵を倒す',lv:3.5,final:true,done:()=>S.minHp>=0.9,prog:`最低体力 ${Math.round(S.minHp*100)}%`};
     case 'over': { const m=n===15?1.5:2; return {text:`攻撃前の敵の残り体力の${m}倍以上のダメージで倒す`,lv:m===1.5?3:4.5,final:true,done:()=>(S.overMax||0)>=m}; }
     case 'fast': return {text:`${n}回以内の攻撃で敵を倒す`,lv:n===3?3:4.5,final:true,done:()=>totalWaves-S.w0<=n};
