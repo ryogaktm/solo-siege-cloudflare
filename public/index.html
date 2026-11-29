@@ -2402,6 +2402,8 @@ const TOP_MONSTERS=['深淵の魔王','終焉の魔王','滅びの化身','星�
 const LOW_MONSTERS=['ハエの群れ','カエルの群れ','ミミズの群れ','アリの行列','コガネムシの群れ'];
 const ROLE_INCL={'バタリオン':['バタリオン','ウェッジ','ロイヤルファランクス'],'ファランクス':['ファランクス','ロイヤルファランクス'],'スカーミッシュ':['スカーミッシュ','ウェッジ']};   // 条件の言い方に当てはまる役は全部数える（同じ色をそろえた＝バタリオン・ウェッジ・ロイヤルファランクス など）
 const roleN=(S,role)=>(ROLE_INCL[role]||[role]).reduce((a,k)=>a+((S.roles||{})[k]||0),0);
+const ROLE_D={'ウェッジ':'同じ色の連番','ロイヤルファランクス':'同じ色・同じ数字','ファランクス':'同じ数字','スカーミッシュ':'連番','バタリオン':'同じ色','ホスト':'役なし'};
+const roleTx=role=>`「${role}」（${ROLE_D[role]}）の旗`;   // 条件文用：役名＋どういう役か
 const ROLE_P={'ウェッジ':'同じ色の連番にした','ロイヤルファランクス':'同じ色・同じ数字をそろえた','ファランクス':'同じ数字をそろえた','スカーミッシュ':'連番にした','バタリオン':'同じ色をそろえた','ホスト':'役のない'};  // 役名→わかりやすい言い方（アクセサリー説明用）
 const ENEMY_SCALE=0.9;
 const HUMAN_INS=36; let HUMAN_IDX=38; const HUMAN_MON='元の身体';   // HUMAN_INS＝作る時の位置、HUMAN_IDX＝最下層にミジンコ系2体を足した後の位置
@@ -8463,7 +8465,7 @@ function buildAccDefs(){
   ALL_GAME_COLORS.forEach(c=>L.push({id:'super15_'+c,color:c,name:`${SHORTC(c)}のリング`,icon:'💍',desc:`${SHORTC(c)}のスーパーコンボのとき、倍率が1.25倍（ネックレスと重ね掛け可）`}));
   ALL_GAME_COLORS.forEach(c=>L.push({id:'super2_'+c,color:c,name:`${SHORTC(c)}のネックレス`,icon:'📿',desc:`${SHORTC(c)}のスーパーコンボのとき、倍率が1.5倍（リングと重ね掛け可）`}));
   [['wedge','ウェッジ','同色連番のブレスレット','⌚'],['royal','ロイヤルファランクス','同色同数の首輪','👑'],['phalanx','ファランクス','同じ数字の指輪','💍'],['skirmish','スカーミッシュ','連番の鼻輪','🔘'],['battalion','バタリオン','同じ色のバングル','🪢']]
-    .forEach(([k,jp,nm,ic])=>L.push({id:'role_'+k,roleName:jp,name:nm,icon:ic,desc:`${ROLE_P[jp]}旗の倍率がさらに${k==='wedge'?2:1.5}倍になる`}));
+    .forEach(([k,jp,nm,ic])=>L.push({id:'role_'+k,roleName:jp,name:nm,icon:ic,desc:`${roleTx(jp)}の倍率がさらに${k==='wedge'?2:1.5}倍になる`}));
   L.push({id:'hp_x15',name:'体力のピアス',icon:'🧿',desc:'最大体力が1.5倍になる'});
   L.push({id:'hp_x2',name:'大体力のピアス',icon:'💎',desc:'最大体力が2倍になる'});
   L.push({id:'glass',name:'背水のピアス',icon:'⏳',desc:'体力が1になる代わりに、敵の動きが1ターンに1回から2ターンに1回になる'});
@@ -8608,10 +8610,10 @@ function specRemain(k){ if(!specEnabled(k)) return 0; if(k==='mon'&&CHARACTER.mo
 function blankBattleStat(){ return {fastAtk:0,super:{},roles:{},tac:0,maxDealt:0,lowHpWin:0,overkill:0,minHp:1,turn0:0,w0:0,maxKinds:0,maxSame:0,overMax:0,tacBy:{},eq5:0,eq8:0,allSame:0,sameRun:0,maxSameRun:0}; }
 function goalDef(d){
   const id=d.id, S=accStat, thr=WAVES[stageIndex].threshold, cn=d.color?SHORTC(d.color):'';
-  const R=(role,n)=>({tier:'easy',text:`${ROLE_P[role]||role}旗（${role}）を${n}回完成させる`,done:()=>roleN(S,role)>=n,prog:`${Math.min(n,roleN(S,role))} / ${n}回`});
-  if(id.startsWith('super15_')) return {tier:'mid',text:`${cn}旗のスーパーコンボを×3まで決める`,done:()=>(S.super[d.color]||0)>=3,prog:`×${Math.min(3,S.super[d.color]||0)} / ×3`};
-  if(id.startsWith('blade_')){ const b=COMBO_BLADES[d.color]; return {tier:'hard',text:`${cn}旗のスーパーコンボを×${b.goal}まで決める`,done:()=>(S.super[d.color]||0)>=b.goal,prog:`×${Math.min(b.goal,S.super[d.color]||0)} / ×${b.goal}`}; }
-  if(id.startsWith('super2_')) return {tier:'hard',text:`${cn}旗のスーパーコンボを×5まで決める`,done:()=>(S.super[d.color]||0)>=5,prog:`×${Math.min(5,S.super[d.color]||0)} / ×5`};
+  const R=(role,n)=>({tier:'easy',text:`${roleTx(role)}を${n}回完成させる`,done:()=>roleN(S,role)>=n,prog:`${Math.min(n,roleN(S,role))} / ${n}回`});
+  if(id.startsWith('super15_')) return {tier:'mid',text:`${cn}のスーパーコンボを×3以上まで決める`,done:()=>(S.super[d.color]||0)>=3,prog:`×${Math.min(3,S.super[d.color]||0)} / ×3`};
+  if(id.startsWith('blade_')){ const b=COMBO_BLADES[d.color]; return {tier:'hard',text:`${cn}のスーパーコンボを×${b.goal}以上まで決める`,done:()=>(S.super[d.color]||0)>=b.goal,prog:`×${Math.min(b.goal,S.super[d.color]||0)} / ×${b.goal}`}; }
+  if(id.startsWith('super2_')) return {tier:'hard',text:`${cn}のスーパーコンボを×5以上まで決める`,done:()=>(S.super[d.color]||0)>=5,prog:`×${Math.min(5,S.super[d.color]||0)} / ×5`};
   const hpTxt=()=>`最低体力 ${Math.round(S.minHp*100)}%`;
   switch(id){
     case 'quick_boots': return {tier:'hard',text:`${ACC_PARAM.quickTurns}ターン以内に旗を全部完成させて攻撃する`,done:()=>(S.fastAtk||0)>=1};
@@ -8621,21 +8623,21 @@ function goalDef(d){
     case 'add3_tac2': return Object.assign(R('ファランクス',1),{tier:'mid'});
     case 'add3_tac3': return Object.assign(R('ウェッジ',1),{tier:'hard'});
     case 'add3_num': return R('バタリオン',1);
-    case 'yaku_only': return {tier:'mid',text:'役のある旗を5回完成させる',done:()=>Object.values(S.roles).reduce((a,b)=>a+(b||0),0)>=5,prog:`${Math.min(5,Object.values(S.roles).reduce((a,b)=>a+(b||0),0))} / 5回`};
-    case 'role_wedge': return {tier:'hard',text:`${ROLE_P['ウェッジ']}旗を2回完成させる`,done:()=>roleN(S,'ウェッジ')>=2,prog:`${Math.min(2,roleN(S,'ウェッジ'))} / 2回`};
-    case 'role_royal': return {tier:'hard',text:`${ROLE_P['ロイヤルファランクス']}旗を1回完成させる`,done:()=>roleN(S,'ロイヤルファランクス')>=1,prog:`${Math.min(1,roleN(S,'ロイヤルファランクス'))} / 1回`};
-    case 'role_phalanx': return {tier:'mid',text:`${ROLE_P['ファランクス']}旗を2回完成させる`,done:()=>roleN(S,'ファランクス')>=2,prog:`${Math.min(2,roleN(S,'ファランクス'))} / 2回`};
-    case 'role_skirmish': return {tier:'mid',text:`${ROLE_P['スカーミッシュ']}旗を2回完成させる`,done:()=>roleN(S,'スカーミッシュ')>=2,prog:`${Math.min(2,roleN(S,'スカーミッシュ'))} / 2回`};
-    case 'role_battalion': return {tier:'mid',text:`${ROLE_P['バタリオン']}旗を2回完成させる`,done:()=>roleN(S,'バタリオン')>=2,prog:`${Math.min(2,roleN(S,'バタリオン'))} / 2回`};
+    case 'yaku_only': return {tier:'mid',text:'役がついた旗を5回完成させる（役なしは数えない）',done:()=>Object.values(S.roles).reduce((a,b)=>a+(b||0),0)>=5,prog:`${Math.min(5,Object.values(S.roles).reduce((a,b)=>a+(b||0),0))} / 5回`};
+    case 'role_wedge': return {tier:'hard',text:`${roleTx('ウェッジ')}を2回完成させる`,done:()=>roleN(S,'ウェッジ')>=2,prog:`${Math.min(2,roleN(S,'ウェッジ'))} / 2回`};
+    case 'role_royal': return {tier:'hard',text:`${roleTx('ロイヤルファランクス')}を1回完成させる`,done:()=>roleN(S,'ロイヤルファランクス')>=1,prog:`${Math.min(1,roleN(S,'ロイヤルファランクス'))} / 1回`};
+    case 'role_phalanx': return {tier:'mid',text:`${roleTx('ファランクス')}を2回完成させる`,done:()=>roleN(S,'ファランクス')>=2,prog:`${Math.min(2,roleN(S,'ファランクス'))} / 2回`};
+    case 'role_skirmish': return {tier:'mid',text:`${roleTx('スカーミッシュ')}を2回完成させる`,done:()=>roleN(S,'スカーミッシュ')>=2,prog:`${Math.min(2,roleN(S,'スカーミッシュ'))} / 2回`};
+    case 'role_battalion': return {tier:'mid',text:`${roleTx('バタリオン')}を2回完成させる`,done:()=>roleN(S,'バタリオン')>=2,prog:`${Math.min(2,roleN(S,'バタリオン'))} / 2回`};
     case 'sp_punch': return Object.assign(R('ウェッジ',1),{tier:'mid'});
     case 'hp_x15': return {tier:'mid',text:'体力が半分を切らずに敵を倒す',done:()=>S.minHp>=0.5,prog:hpTxt(),final:true};
     case 'hp_x2': return {tier:'hard',text:'体力が80%を切らずに敵を倒す',done:()=>S.minHp>=0.8,prog:hpTxt(),final:true};
     case 'glass': return {tier:'hard',text:'体力が半分以下の状態で敵を倒す',done:()=>S.minHp<=0.5,final:true};
     case 'heal_patch': return {tier:'easy',text:'体力が70%以下になった状態で敵を倒す',done:()=>S.minHp<=0.7,prog:hpTxt(),final:true};
     case 'endure': return {tier:'hard',text:'体力30%以下の状態で敵を倒す',done:()=>S.lowHpWin>0,final:true};
-    case 'gold_s': { const n=Math.round(thr*0.5); return {tier:'mid',text:`1回の攻撃で敵に${n}以上のダメージ`,done:()=>S.maxDealt>=n,prog:`最高 ${Math.min(n,S.maxDealt)} / ${n}`}; }
-    case 'gold_m': { const n=Math.round(thr*0.8); return {tier:'hard',text:`1回の攻撃で敵に${n}以上のダメージ`,done:()=>S.maxDealt>=n,prog:`最高 ${Math.min(n,S.maxDealt)} / ${n}`}; }
-    case 'gold_l': return {tier:'hard',text:'敵の残り体力の2倍以上のダメージでとどめを刺す',done:()=>S.overkill>0,final:true};
+    case 'gold_s': { const n=Math.round(thr*0.5); return {tier:'mid',text:`1回の攻撃で敵に${n}以上のダメージを与える`,done:()=>S.maxDealt>=n,prog:`最高 ${Math.min(n,S.maxDealt)} / ${n}`}; }
+    case 'gold_m': { const n=Math.round(thr*0.8); return {tier:'hard',text:`1回の攻撃で敵に${n}以上のダメージを与える`,done:()=>S.maxDealt>=n,prog:`最高 ${Math.min(n,S.maxDealt)} / ${n}`}; }
+    case 'gold_l': return {tier:'hard',text:'攻撃前の敵の残り体力の2倍以上のダメージで倒す',done:()=>S.overkill>0,final:true};
   }
   return null;
 }
@@ -8649,7 +8651,7 @@ const PANEL_MIX={final:2, cum:3, fam:2};   // …／似た条件（文の頭が�
 const famOf=k=>k.startsWith('c_')?k:(condDef(k)||{text:k}).text.replace(/「[^」]*」/g,'').replace(/[0-9０-９×.]+/g,'').slice(0,7);   // 1枚のパネルに入れる「倒した時に判定」のマスの上限／「累計」のマスの数
 const PANEL_CUM_GROW=0.5;   // 累計の条件の数は、パネルが1枚進むごとに基本の数×0.5ずつ増える
 /* ★累計の条件（戦闘をまたいで数える。パネルが出てからの合計）：[種類, 基本の数, 文（{n}が数）, 単位] */
-const CUM_DEF=[['tac',6,'軍師カードを累計{n}枚使う','枚'],['role',6,'役のある旗（ホスト以外）を累計{n}回完成させる','回'],['win',2,'敵を累計{n}体倒す','体'],['atk',8,'一斉攻撃を累計{n}回する','回'],['eq',4,'5以上の装備カードを累計{n}枚使う','枚']];
+const CUM_DEF=[['tac',6,'軍師カードを累計{n}枚使う','枚'],['role',6,'役がついた旗を累計{n}回完成させる（役なしは数えない）','回'],['win',2,'敵を累計{n}体倒す','体'],['atk',8,'一斉攻撃を累計{n}回する','回'],['eq',4,'数字5以上の装備カードを累計{n}枚使う','枚']];
 const CUM_MULS=[1,1.5,2,3];   // 同じ種類でも、数を何倍にした条件を作るか（倍が大きいほどむずかしいマス）
 let panelMakeNo=1;   // いま作っているパネルの番号
 let panel=null;   // {no:何枚目, cells:[{key,lv,ok}], cum:{種類:前の戦闘までの合計}, clear:全部クリアしたか}
@@ -8672,20 +8674,20 @@ function extraDef(key){
   const non=()=>Object.keys(S.roles).filter(k=>k!=='ホスト').reduce((a,k)=>a+S.roles[k],0), sup=()=>Math.max(0,...Object.values(S.super));
   const cnt=(text,get,x,u,lv,extra)=>Object.assign({text,lv,done:()=>get()>=x,prog:`${Math.min(x,get())} / ${x}${u}`},extra||{});
   switch(p[1]){
-    case 'role': return cnt(`役のある旗（ホスト以外）を${n}回完成させる`,non,n,'回',f(X_ROLE)[1]);
-    case 'super': return cnt(`どれかの色でスーパーコンボを戦闘で×${n}以上決める`,sup,n,'',f(X_SUPER)[1],{prog:`×${Math.min(n,sup())} / ×${n}`});
-    case 'two': { const g=()=>Object.values(S.super).filter(v=>v>=n).length; return {text:`2色以上でスーパーコンボを戦闘で×${n}以上決める`,lv:f(X_TWO)[1],done:()=>g()>=2,prog:`${Math.min(2,g())} / 2色`}; }
-    case 'eq': { const v=+p[2], x=+p[3], e=X_EQ.find(a=>a[0]===v&&a[1]===x)||[0,0,3], g=()=>v>=8?(S.eq8||0):(S.eq5||0); return cnt(`${v}以上の装備カードを${x}枚使う`,g,x,'枚',e[2]); }
+    case 'role': return cnt(`役がついた旗を${n}回完成させる（役なしは数えない）`,non,n,'回',f(X_ROLE)[1]);
+    case 'super': return cnt(`どれかの色のスーパーコンボを×${n}以上まで決める`,sup,n,'',f(X_SUPER)[1],{prog:`×${Math.min(n,sup())} / ×${n}`});
+    case 'two': { const g=()=>Object.values(S.super).filter(v=>v>=n).length; return {text:`2色以上で、スーパーコンボを×${n}以上まで決める`,lv:f(X_TWO)[1],done:()=>g()>=2,prog:`${Math.min(2,g())} / 2色`}; }
+    case 'eq': { const v=+p[2], x=+p[3], e=X_EQ.find(a=>a[0]===v&&a[1]===x)||[0,0,3], g=()=>v>=8?(S.eq8||0):(S.eq5||0); return cnt(`数字${v}以上の装備カードを${x}枚使う`,g,x,'枚',e[2]); }
     case 'tac': return cnt(`軍師カードを${n}枚使う`,()=>S.tac||0,n,'枚',f(X_TAC)[1]);
     case 'tt': { const cd=cumDef(`c_tt:${p[2]}_1`); if(cd) return cd; const t=TACTICS.find(a=>a.type===p[2]); const g=()=>(S.tacBy&&S.tacBy[p[2]])||0; return cnt(`軍師カード「${t?t.name:p[2]}」を${n}枚使う`,g,n,'枚',f(X_TT)[1]); }
-    case 'kinds': return {text:`1回の攻撃で${n}種類以上の役をそろえる`,lv:f(X_KINDS)[1],done:()=>S.maxKinds>=n};
-    case 'same': return {text:`同じ役の旗を${n}つ以上そろえて攻撃する`,lv:f(X_SAME)[1],done:()=>S.maxSame>=n};
-    case 'dmg': { const q=Math.round(thr*n/100); return {text:`1回の攻撃で敵に${q}以上のダメージ`,lv:f(X_DMG)[1],done:()=>S.maxDealt>=q,prog:`最高 ${Math.min(q,S.maxDealt)} / ${q}`}; }
-    case 'allsame': return n===3?{text:'3回連続の攻撃で、全部の旗を同じ色でそろえる',lv:6,done:()=>(S.maxSameRun||0)>=3,prog:`${Math.min(3,S.maxSameRun||0)} / 3回`}:{text:'1回の攻撃で、全部の旗を同じ色でそろえる',lv:4.5,done:()=>!!S.allSame};
+    case 'kinds': return {text:`1回の攻撃で、違う役の旗を${n}種類以上そろえる`,lv:f(X_KINDS)[1],done:()=>S.maxKinds>=n};
+    case 'same': return {text:`同じ役の旗を${n}つ以上そろえた状態で攻撃する`,lv:f(X_SAME)[1],done:()=>S.maxSame>=n};
+    case 'dmg': { const q=Math.round(thr*n/100); return {text:`1回の攻撃で敵に${q}以上のダメージを与える`,lv:f(X_DMG)[1],done:()=>S.maxDealt>=q,prog:`最高 ${Math.min(q,S.maxDealt)} / ${q}`}; }
+    case 'allsame': return n===3?{text:'全部の旗の象徴色（旗の色）をそろえた攻撃を、3回連続でする',lv:6,done:()=>(S.maxSameRun||0)>=3,prog:`${Math.min(3,S.maxSameRun||0)} / 3回`}:{text:'全部の旗の象徴色（旗の色）をそろえて攻撃する',lv:4.5,done:()=>!!S.allSame};
     case 'hp': return {text:'体力が90%を切らずに敵を倒す',lv:3.5,final:true,done:()=>S.minHp>=0.9,prog:`最低体力 ${Math.round(S.minHp*100)}%`};
-    case 'over': { const m=n===15?1.5:2; return {text:`敵の残り体力の${m}倍以上のダメージでとどめを刺す`,lv:m===1.5?3:4.5,final:true,done:()=>(S.overMax||0)>=m}; }
-    case 'fast': return {text:`${n}回以内の攻撃で倒す`,lv:n===3?3:4.5,final:true,done:()=>totalWaves-S.w0<=n};
-    case 'long': return {text:`${n}回以上の攻撃をかけて倒す`,lv:4,final:true,done:()=>totalWaves-S.w0>=n,prog:`${totalWaves-S.w0} 回目`};
+    case 'over': { const m=n===15?1.5:2; return {text:`攻撃前の敵の残り体力の${m}倍以上のダメージで倒す`,lv:m===1.5?3:4.5,final:true,done:()=>(S.overMax||0)>=m}; }
+    case 'fast': return {text:`${n}回以内の攻撃で敵を倒す`,lv:n===3?3:4.5,final:true,done:()=>totalWaves-S.w0<=n};
+    case 'long': return {text:`攻撃を${n}回以上かけてから敵を倒す`,lv:4,final:true,done:()=>totalWaves-S.w0>=n,prog:`${totalWaves-S.w0} 回目`};
   }
   return null;
 }
@@ -8699,7 +8701,7 @@ function condDef(key){   // 条件のキー→内容。'a:○○'＝アクセサ
 function condPool(){   // 出せる条件の全部（同じ文の条件は1つにまとめる）
   const out=[], seen=new Set();
   const add=key=>{ if(/^a:(blade|super15|super2)_/.test(key)) return; const g=condDef(key); if(!g||seen.has(g.text)) return;   // 色を指定するスーパーコンボの条件は出さない（「どれかの色で」の条件だけ出す）
-   if(/軍師/.test(g.text)&&!CHARACTER.tactics) return; if(/スーパーコンボ/.test(g.text)&&(!CHARACTER.combo||(/2色/.test(g.text)&&GAME_COLORS.length<2))) return; if(/装備カード/.test(g.text)&&!CHARACTER.equipment) return; if(/全部の旗を同じ色/.test(g.text)&&!CHARACTER.combo) return; seen.add(g.text); out.push({key,g}); };
+   if(/軍師/.test(g.text)&&!CHARACTER.tactics) return; if(/スーパーコンボ/.test(g.text)&&(!CHARACTER.combo||(/2色/.test(g.text)&&GAME_COLORS.length<2))) return; if(/装備カード/.test(g.text)&&!CHARACTER.equipment) return; if(/象徴色/.test(g.text)&&!CHARACTER.combo) return; seen.add(g.text); out.push({key,g}); };
   ACC_DEFS.filter(d=>!d.color||GAME_COLORS.includes(d.color)).forEach(d=>add('a:'+d.id));
   ['gold_s','gold_m','gold_l'].forEach(id=>add('a:'+id));
   extraKeys().forEach(add);
