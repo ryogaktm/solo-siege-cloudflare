@@ -9045,7 +9045,13 @@ function runAccPicks(resumed){   // 条件をクリアした回数ぶん、ラ�
 }
 function finishChest(resumed){
   document.getElementById('chestModal').style.display='none';
-  if(resumed===true){ refreshPrep(); document.getElementById('prepModal').style.display='flex'; } else showPrep();
+  if(resumed===true){ refreshPrep(); document.getElementById('prepModal').style.display='flex'; }
+  else if(CHARACTER&&['ミジンコ','ミジンコリーダー','ミジンコキング'].includes(CHARACTER.mon)){   // ミジンコは店（準備画面）を出さず、そのまま次の戦いへ
+    closeStrayModals(); try{ restoreAllMods(); }catch(e){}
+    try{ flags.forEach(f=>{ graveyard.push(...f.cards.filter(Boolean)); f.cards=[]; }); graveyard.push(...stomach.filter(Boolean)); stomach=[]; flags=freshFlags(); }catch(e){}
+    inPrep=false; try{ saveGame(); }catch(e){}
+    advanceToNextStage();
+  } else showPrep();
 }
 /* ----- 準備画面 ----- */
 let deckOffer=null;
