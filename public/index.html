@@ -172,6 +172,7 @@
   .prep-spec .ps-t{ font-size:11px; opacity:.8; margin-bottom:4px; letter-spacing:.1em; }
   .prep-spec .ps-row{ display:flex; justify-content:space-between; gap:10px; padding:2px 0; }
   .prep-spec .ps-c{ opacity:.85; white-space:nowrap; }
+  .prep-spec .ps-d{ font-size:11.5px; line-height:1.5; opacity:.75; text-align:left; padding:0 2px 7px; }
   .fs-plus{ text-align:center; font-size:22px; font-weight:900; color:var(--gold); line-height:1; margin:-2px 0; }
   .fs-row{ flex:0 0 100%; display:flex; flex-direction:column; gap:6px; }
   .fs-slot{ min-width:0; display:flex; flex-direction:row; align-items:flex-start; gap:10px; min-height:52px; padding:8px 10px; border:2px dashed rgba(226,192,106,.45); border-radius:10px; font-size:13px; text-align:left; justify-content:flex-start; }
@@ -9099,7 +9100,8 @@ function prepSpecHtml(){   // 準備画面：今の特殊技と、次の戦い�
     const ms=k==='mon'?(CHARACTER.monSkill):k==='mon2'?(CHARACTER.monSkillB):k==='mon3'?(CHARACTER.monSkillC):null;
     if(ms&&ms.kind==='coin') cnt+=`（ゲーム全体で残り${Math.max(0,MONSK.samuraiMax-coinUsed)}回）`;
     if(ms&&ms.kind==='top') cnt=topUsed?'使用済み（ゲームで1回）':'ゲームで1回';
-    return `<div class="ps-row"><span class="ps-n">${si.title}</span><span class="ps-c">${cnt}</span></div>`;
+    const dsc=String(si.desc||'').split('\n').filter(l=>l&&!l.startsWith('使用条件')).join('<br>');   // 技の説明（使用条件の行は、右に出ているので除く）
+    return `<div class="ps-row"><span class="ps-n">${si.title}</span><span class="ps-c">${cnt}</span></div>${dsc?`<div class="ps-d">${dsc}</div>`:''}`;
   }).filter(Boolean);
   return rows.length?`<div class="ps-t">特殊技</div>${rows.join('')}`:'';
 }
