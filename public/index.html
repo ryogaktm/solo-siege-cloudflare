@@ -9218,7 +9218,7 @@ function renderShop_(){
   const items=[];
   {
     items.push({key:'cardshop',head:'使い捨てカード（使うと無くなる）',icon:'🃏',name:'使い捨てカードを買う',desc:'軍師カードを全種類の中から選んで、好きな枚数だけ買える。店だけの特別カード（✨シャッフル・✨新体制）もある。次の戦いの山札に加わる。',btn:true,price:0});
-    items.push({key:'swap',head:'山札の入れ替え',icon:'🔀',name:'山札のカードを大山札と交換',desc:'好きな山札のカードを（まとめて）選んで、完全ランダムなカードに入れ替える（同じカードが来ることもある）',price:SWAP_PRICE,special:true});
+    items.push({key:'swap',head:'山札の入れ替え',icon:'🔀',name:'山札のカードを大山札と交換',desc:'好きな山札のカードを（まとめて）選んで、数字・軍師・武器・防具のうち好きな種類を選ぶ。その種類のカードのどれかにランダムで入れ替わる（同じカードが来ることもある）',price:SWAP_PRICE,special:true});
     items.push({key:'up',icon:miniIcon(EMBLEM[deckOffer.up],CFILL[deckOffer.up]),name:`${CNAME[deckOffer.up]}をランダム3枚+1`,desc:`${CNAME[deckOffer.up]}のカード3枚（ランダム）の数字が+1`,price:UP_PRICE,sold:deckOffer.upUsed,
       apply:()=>{ deckOffer.upUsed=true; const n=applyColorPlus3(deckOffer.up); hint(n>0?`${CNAME[deckOffer.up]}のカード${n}枚が+1された！`:`+1できるカードが無かった…`); }});
     items.push({key:'ch',icon:`<span style="display:inline-flex;align-items:center;gap:1px">${miniIcon(EMBLEM[deckOffer.from],CFILL[deckOffer.from])}→${miniIcon(EMBLEM[deckOffer.to],CFILL[deckOffer.to])}</span>`,name:`${CNAME[deckOffer.from]}3枚を${CNAME[deckOffer.to]}に変更`,desc:`${CNAME[deckOffer.from]}のカード3枚（ランダム）が${CNAME[deckOffer.to]}になる`,price:CH_PRICE,sold:deckOffer.chUsed,
@@ -9366,9 +9366,22 @@ function startSwap(){
   const items=cards.map(c=>({c,el:()=>cardEl(c,true)}));
   const n=Math.max(1,Math.min(swapLeft,items.length,Math.floor(gold/SWAP_PRICE)));
   document.getElementById('shopModal').style.display='none';
-  openPicker({title:'交換するカードを選ぶ',sub:`山札から${n}枚まで選ぼう（完全ランダムなカードに入れ替わる）`,count:n,need:1,tabs:[{name:'山札',items}],okText:'交換する',
+  openPicker({title:'交換するカードを選ぶ',sub:`山札から${n}枚まで選ぼう（このあと、数字・軍師・武器・防具から種類を選びます）`,count:n,need:1,tabs:[{name:'山札',items}],okText:'交換する',
     done:sel=>{
-      const pool=swapPool(), res=[];
+      const all=swapPool(), catOf=c=>c.kind==='troop'?'n':c.kind==='monster'?(c.sub==='number'?'w':'a'):'t';
+      const CATS=[['n','数字'],['t','軍師'],['w','武器'],['a','防具']].filter(x=>all.some(c=>catOf(c)===x[0]));   // このキャラの山札に出てくる種類だけ
+      const back0=()=>{ document.getElementById('shopModal').style.display='flex'; renderShop(); refreshPrep(); };
+      const bgc=document.createElement('div'); bgc.className='modal-bg'; bgc.style.cssText='display:flex;z-index:10000';
+      bgc.innerHTML=`<div class="reward-box"><div class="reward-title">どの種類のカードにする？</div><div class="reward-sub" style="margin-top:6px">選んだ${sel.length}枚が、選んだ種類のカードのどれかにランダムで変わります。</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${CATS.map(x=>`<button class="btn" data-c="${x[0]}">${x[1]}</button>`).join('')}<button class="btn" id="swCancel" style="opacity:.7">やめる</button></div></div>`;
+      document.body.appendChild(bgc);
+      bgc.querySelector('#swCancel').onclick=()=>{ bgc.remove(); back0(); };
+      bgc.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ bgc.remove(); doSwap(sel,all.filter(c=>catOf(c)===b.dataset.c)); });
+    }});
+}
+function doSwap(sel,pool){
+  {
+    {
+      const res=[];
       lgOp('山札の入れ替え',()=>sel.forEach(it=>{
         const out=it.c, tpl=pool[Math.floor(Math.random()*pool.length)];
         const inn={...tpl,uid:uid(),inDeck:true};
@@ -9383,7 +9396,8 @@ function startSwap(){
       swapLeft=Math.max(0,swapLeft-res.length);
       const back=()=>{ swapLeft=0; document.getElementById('shopModal').style.display='flex'; renderShop(); refreshPrep(); };
       showSwapResult(res,back);
-    }});
+    }
+  }
 }
 function showSwapResult(res,cont){
   const bg=document.createElement('div'); bg.className='modal-bg'; bg.style.display='flex'; bg.style.zIndex=9999;
