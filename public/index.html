@@ -954,6 +954,7 @@
 
   .cardinfo{ width:100%; max-width:300px; text-align:center; }
   .reward-box{ width:100%; max-width:420px; max-height:96vh; overflow-y:auto; text-align:center; background:var(--panel); border:1px solid rgba(226,192,106,.3); border-radius:16px; padding:20px 16px; }
+  .prep-accview{ right:auto !important; left:8px; }
   .prep-deckview{ position:absolute; top:8px; right:8px; z-index:2; padding:4px 10px; font-size:11.5px; line-height:1.3; border-radius:999px; border:1px solid var(--gold-3); background:rgba(0,0,0,.4); color:var(--gold); cursor:pointer; }
   #prepModal .prep-head{ padding-top:16px; }
   /* 準備画面は野営地：前の戦闘の盤面が透けないよう、不透明な背景で覆う */
@@ -1327,6 +1328,7 @@
 </div>
 <div class="modal-bg" id="prepModal" style="display:none;">
   <div class="reward-box" style="position:relative">
+    <button id="prepAccView" class="prep-deckview prep-accview" aria-label="アクセサリー確認">💍 アクセサリー確認</button>
     <button id="prepDeckView" class="prep-deckview" aria-label="山札確認">📚 山札確認</button>
     <div class="prep-head"><div class="prep-char" id="prepChar"></div><div class="prep-mid"><div class="reward-title">次の戦いの準備</div><div class="reward-sub" id="prepInfo"></div></div><div class="prep-home" id="prepFoe">🏕</div></div>
     <div class="prep-carry" id="prepCarry" style="display:none"></div>
@@ -9510,6 +9512,14 @@ function renderAccModal(){
 try{ const pb0=document.getElementById('predBox'), cb0=document.getElementById('carryBadge'); if(pb0&&cb0&&cb0.parentNode!==pb0) pb0.appendChild(cb0); }catch(e){}
 document.getElementById('accBtn').onclick=openAccModal;
 document.getElementById('prepAcc').onclick=openAccModal;
+function showAccView(){   // アクセサリー確認：持っているアクセサリーの名前と効果を見るだけの画面（準備画面から）
+  const own=accOwned.map(o=>({o,d:accDef(o.id),on:accEq.includes(o.aid)})).filter(x=>x.d).sort((a,b)=>(b.on-a.on));
+  const rows=own.map(x=>`<div style="display:flex;gap:10px;align-items:flex-start;text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.1)"><div style="flex:none;width:34px;text-align:center">${accIconHtml(x.d)}</div><div style="flex:1;min-width:0"><b style="color:var(--gold)">${x.d.name}</b>${x.on?' <span style="font-size:11px;color:#9be39b;border:1px solid #9be39b;border-radius:999px;padding:0 6px">装備中</span>':''}<div style="font-size:12.5px;line-height:1.5;margin-top:2px">${x.d.desc}</div></div></div>`).join('')||'<div style="padding:14px 6px">まだアクセサリーを持っていません。</div>';
+  const bg=document.createElement('div'); bg.className='modal-bg'; bg.style.cssText='display:flex;z-index:10001';
+  bg.innerHTML=`<div class="reward-box" style="max-width:440px;width:92%"><div class="reward-title">アクセサリー確認</div><div class="reward-sub" style="margin-top:4px">装備枠 ${accEq.length}/${ACC_SLOTS}　持っている数 ${own.length}</div><div style="max-height:58vh;overflow:auto;margin-top:8px">${rows}</div><button class="btn" id="avClose" style="margin-top:12px">閉じる</button></div>`;
+  document.body.appendChild(bg); bg.querySelector('#avClose').onclick=()=>bg.remove(); bg.onclick=e=>{ if(e.target===bg) bg.remove(); };
+}
+document.getElementById('prepAccView').onclick=()=>{ try{ showAccView(); }catch(e){ console.error(e); } };
 document.getElementById('prepDeckView').onclick=()=>{ try{ showCardListModal('いまの山札', allCardsUnique().filter(c=>(deckEligible(c)&&c.inDeck)||c.purchased)); }catch(e){ showCardListModal('山札', activeDeck.concat(hand,graveyard)); } };
 document.getElementById('prepBuyAcc').onclick=()=>openShop('buyacc');
 document.getElementById('prepBuyDeck').onclick=()=>openShop('buydeck');
