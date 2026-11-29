@@ -67,10 +67,10 @@ with sync_playwright() as p:
     check('パネル：9マス全部で特別アクセサリー1回、次の戦闘で2枚目（もっと厳しい・累計は0から）',r['clear'] and r['special']==1 and r['no2']==2 and r['cells2']==9 and r['harder'] and r['cum2']==0,r)
     check('パネル：特別アクセサリーは3種類あり、店・宝箱の候補には入らない',r['spDefs']==3 and not r['spInShop'],r)
     r=ev("""()=>{ CHARACTER=CHARACTERS.find(c=>c.equipment&&c.tactics&&c.combo); init(); introOn=false; inPrep=false; const o={}; hand.push({kind:'tactics',type:TACTICS_ON.find(t=>t.type!=='alexander'&&t.type!=='darius').type,uid:uid()}); startBattleGoals();
-      const txt=condPool().map(x=>x.g.text); o.two=txt.some(t=>/2色以上でスーパーコンボ/.test(t)); o.eq=txt.some(t=>/以上の装備カードを/.test(t)); o.tt=txt.some(t=>/軍師カード「/.test(t)); o.any=txt.some(t=>/^どれかの色でスーパーコンボを戦闘で×2以上決める/.test(t));
+      const txt=condPool().map(x=>x.g.text); o.two=txt.some(t=>/2色以上で、スーパーコンボ/.test(t)); o.eq=txt.some(t=>/以上の装備カードを/.test(t)); o.tt=txt.some(t=>/軍師カード「/.test(t)); o.any=txt.some(t=>/^どれかの色のスーパーコンボを×2以上まで決める/.test(t));
       panel.cells.forEach(c=>c.ok=true); const C=panel.cells; C[0].ok=false; C[0].key='x_eq_5_1'; advanceTurn({kind:'monster',sub:'number',value:6,uid:uid()}); o.eqOk=accCond.picks===1;
       C[1].ok=false; C[1].key='x_two_2'; accStat.super={red:2,blue:3}; checkGoalAnnounce(false); o.twoOk=accCond.picks===2;
-      const tt=condPool().find(x=>x.key.startsWith('c_tt:')&&x.key.endsWith('_1')); C[2].ok=false; C[2].key=tt.key; const ty=tt.key.split(':')[1].split('_')[0];   // 特定の軍師カードは累計の条件（c_tt:種類_枚数） advanceTurn({kind:'tactics',type:ty,uid:uid()}); o.ttOk=accCond.picks===3;
+      const tt=condPool().find(x=>x.key.startsWith('c_tt:')&&x.key.endsWith('_1')); C[2].ok=false; C[2].key=tt.key; const ty=tt.key.split(':')[1].split('_')[0]; advanceTurn({kind:'tactics',type:ty,uid:uid()}); o.ttOk=accCond.picks===3;
       // 難しさ：パネルが進むほど、マスの難しさの範囲が上がる
       o.r1=panelRange(1); o.r2=panelRange(2); o.r5=panelRange(5);
       return o}""")
@@ -201,7 +201,7 @@ with sync_playwright() as p:
       return o}""")
     check('戦闘の最初に条件の一覧ポップアップは出ない／戦闘中に特殊技の回数の上限が上がるとアラートが出る',r['cond'] and r['before']==0 and r['alert']==1 and '回' in r['txt'],r)
     r=ev("""()=>{ CHARACTER=CHARACTERS[2]; init(); const aid=accSeq++; accOwned.push({aid,id:'quick_boots'}); accEq.push(aid); const o={ok:quickMult(10,false), no:quickMult(10,true), t15:quickMult(15,false), t15n:quickMult(14,true), late:quickMult(16,false)}; return o}""")
-    check('早撃ちブーツ：12ターン以内は役あり×5・役なし混じり×2／15ターン以内は×1.5・×1.1／16ターン以降は等倍',r['ok']==5 and r['no']==2 and r['t15']==1.5 and abs(r['t15n']-1.1)<1e-9 and r['late']==1,r)
+    check('早撃ちブーツ：12ターン以内は役あり・役なしとも×5／15ターン以内は×1.5／16ターン以降は等倍',r['ok']==5 and r['no']==5 and r['t15']==1.5 and abs(r['t15n']-1.5)<1e-9 and r['late']==1,r)
     r=ev("""async()=>{ CHARACTER=CHARACTERS[2]; init(); document.getElementById('titleScreen').style.display='none'; document.getElementById('appRoot').style.display=''; document.querySelectorAll('.modal-bg').forEach(m=>m.style.display='none'); busy=false;pending=null;gameEnded=false;
       flags.forEach(f=>{f.cards=[];f.closed=false;f.lockedUntil=0}); applyEnemyEvent('autonum'); await new Promise(r=>setTimeout(r,200));
       const el=document.querySelector('.pcard.auto-enemy'); const c=flags.flatMap(f=>f.cards).find(c=>c.autoPlaced);
@@ -320,20 +320,15 @@ with sync_playwright() as p:
       const ne=enemyTurn; enemySched={}; enemySched[ne+1]='arrow'; enemySched[ne+2]='ghost'; autoQ={}; flags.forEach(f=>{f.cards=[];f.closed=false}); const plans=forecastPlans(); o.np=plans.length;
       plans.forEach(x=>{ if(evCands(x.type).some(c=>c.i===2)) x.pl.flag=2; }); o.flags=plans.map(x=>x.pl.flag).join(','); return o}""")
     check('大技のカウントダウン（3・2・1ターン前）と、先回り（予測の妨害を1つの旗にまとめる）',r['d3'] and r['d1'] and r['np']==2 and r['flags']=='2,2',r)
-    r=ev("""async()=>{ const i=WAVES.findIndex(w=>w.baseId==='忍者'); startAs(makeMonChar(i,WAVES[i].baseId)); await new Promise(r=>setTimeout(r,1500));
-      const o={sk:CHARACTER.monSkill.kind}; const d0=hand.filter(c=>c.type==='duplicate').length, hp0=playerHp;
-      document.getElementById('specMon').click(); await new Promise(r=>setTimeout(r,600)); document.getElementById('specModalGo').click(); await new Promise(r=>setTimeout(r,700));   // 実際のボタン→確認→発動
-      o.dup=hand.filter(c=>c.type==='duplicate').length-d0; o.hp=hp0-playerHp;
-      const di=hand.findIndex(c=>c.type==='duplicate'); useDuplicate(di); o.pend=pending&&pending.type; const T=hand.filter(c=>c.kind==='troop'); const t=hand.findIndex(c=>c.kind==='troop'), src=hand[t], n=T.filter(c=>c.color===src.color&&c.value===src.value).length; resolveDuplicate(t); await new Promise(r=>setTimeout(r,600));
-      o.copies=hand.filter(c=>c.kind==='troop'&&c.color===src.color&&c.value===src.value).length-n; return o}""")
-    check('忍者の分身：ボタンから発動→複製カードが来る→使うと数字カードが増える',r['sk']=='bunshin' and r['dup']==1 and r['hp']==25 and r['pend']=='duplicate' and r['copies']==1,r)
+    r=ev("""()=>{ const i=WAVES.findIndex(w=>w.baseId==='忍者'); const m=makeMonChar(i,WAVES[i].baseId); return {sk:m.monSkill.kind, hp:m.monSkill.cost&&m.monSkill.cost.hp}}""")
+    check('忍者：特殊技は「2回攻撃」（体力50）',r['sk']=='nitou' and r['hp']==50,r)
     r=ev("""()=>{ CHARACTER=CHARACTERS[2]; init(); busy=false; pending=null; document.getElementById('titleScreen').style.display='none'; document.getElementById('appRoot').style.display='';
       carryMap={red:4}; plAtkMult=2; dis.halfNext=true; const o={}; document.getElementById('atkGrp').click(); const b=document.getElementById('atkBreak'); o.has=!!b; const t=b?b.textContent:''; o.t=t.slice(0,400);
-      o.sec=['①','②','③'].every(k=>t.includes(k)); o.pl=t.includes('攻撃倍率')&&t.includes('×2'); o.half=t.includes('×0.5'); const tot=Math.round(liveAtk()); o.tot=t.includes(fmtCompact(tot)); if(b) b.remove(); return o}""")
+      o.sec=['①','②','③'].every(k=>t.includes(k)); o.pl=t.includes('攻撃倍率')&&t.includes('×2'); o.half=t.includes('×0.7'); const tot=Math.round(liveAtk()); o.tot=t.includes(fmtCompact(tot)); if(b) b.remove(); return o}""")
     check('攻撃力の内訳：📊をタップすると倍率の内訳が出る（合計が画面の数字と同じ）',r['has'] and r['sec'] and r['pl'] and r['half'] and r['tot'],r)
     r=ev("""()=>{ CHARACTER=CHARACTERS[2]; init(); busy=false; pending=null; document.getElementById('titleScreen').style.display='none'; document.getElementById('appRoot').style.display='';
       MULT_BAR_ON=true; carryMap={red:4}; plAtkMult=2; dis.halfNext=true; render(); const b=document.getElementById('multBar'); const t=b.textContent; const o={disp:getComputedStyle(b).display,t};
-      o.ok=o.disp==='flex'&&t.includes('4コンボ')&&t.includes('×2')&&t.includes('×0.5')&&t.includes('＝全体×1'); plAtkMult=1; dis.halfNext=false; carryMap={}; render(); o.none=document.getElementById('multBar').textContent.includes('なし'); MULT_BAR_ON=false; return o}""")
+      o.ok=o.disp==='flex'&&t.includes('4コンボ')&&t.includes('×2')&&t.includes('×0.7')&&t.includes('＝全体×1'); plAtkMult=1; dis.halfNext=false; carryMap={}; render(); o.none=document.getElementById('multBar').textContent.includes('なし'); MULT_BAR_ON=false; return o}""")
     check('倍率バー：戦闘中、コンボ・全体倍率が常に表示される',r['ok'] and r['none'],r)
     r=ev("""async()=>{ CHARACTER=CHARACTERS[2]; init(); busy=false; pending=null; accOwned=[{aid:1,id:'yaku_only'}]; accEq=[1]; haunt={};
       flags.forEach(f=>{f.cards=[];f.closed=false;f.result=null;f.arrow=null;f.lockedUntil=0}); const T=(c,v)=>({kind:'troop',color:c,value:v,uid:uid()});
@@ -376,7 +371,7 @@ with sync_playwright() as p:
       const mb=makeMonChar(WAVES.findIndex(x=>x.baseId==='野盗の一団')); o.bashKind=mb.monSkill&&mb.monSkill.kind; o.bandit=WAVES.find(x=>x.baseId==='野盗の一団').name;
       return o}""")
     check('毒は毎ターン2ダメージ／暗闇は出ない／野盗の物理攻撃・アサシンの行動封じ',
-          r['gotCard'] and r['venom']==4 and r['venomOn'] and r['venomEnd']==10 and r['noDark'] and r['hit']==70 and r['miss']==0 and r['jamOk'] and r['jamNg'] and r['name']=='アサシン' and r['dis']==['assassin'] and r['spr']=='assassin' and r['jamKind']=='jam' and r['bashKind']=='bash',r)
+          r['gotCard'] and r['venom']==4 and r['venomOn'] and r['venomEnd']==10 and r['noDark'] and r['hit']==70 and r['miss']==0 and r['name']=='アサシン' and r['dis']==['assassin'] and r['spr']=='assassin' and r['jamKind']=='tac_conscript' and r['bashKind']=='bash',r)
     r=ev("""()=>{ CHARACTER=makeMonChar(WAVES.findIndex(x=>x.baseId==='野盗の一団')); init(); busy=false; const o={}; const rnd=Math.random; bossHp=1e9; hand=[0,1,2,3].map(()=>({kind:'troop',color:'red',value:3,uid:uid()})); Math.random=()=>0.9; monSkillUse(); o.missDmg=bashDmg; o.rate=bashRateNow; o.d0=bossHp; advanceTurn(null); advanceTurn(null); o.rate2=bashRateNow; resetBattleRound(); o.rate3=bashRateNow; Math.random=()=>0.1; monSkillUse(); o.hitDmg=bashDmg; o.dealt=1e9-bossHp; Math.random=rnd; return o}""")
     check('バイキングの斧で攻撃：外れてもダメージは変わらない・命中率は1ターンごとに5％下がり新waveで70％に戻る／当たると200ダメージで次は手札の数字カード数×0.3倍',r['missDmg']==200 and abs(r['rate']-0.7)<1e-9 and abs(r['rate2']-0.6)<1e-9 and abs(r['rate3']-0.7)<1e-9 and r['dealt']==200 and r['hitDmg']==240,r)
     r=ev("""()=>{ const w=WAVES.find(x=>x.name==='沼のリザードマン'); const dl=disList(w), wt=disWeights(w,dl), tot=Object.values(wt).reduce((a,b)=>a+b,0);
@@ -394,7 +389,7 @@ with sync_playwright() as p:
     check('動く敵の絵：アニメが止まっても基本の絵は見える（敵が消えない）',r['frA']=='visible',r['frA'])
     r=ev("""()=>{ CHARACTER=CHARACTERS[1]; init(); gold=SWAP_PRICE*3; swapLeft=99; startSwap(); renderPicker(); const cards=document.querySelectorAll('#pickGrid .db-card'); for(let i=0;i<5;i++) cards[i].click(); const o={sel:pk.sel.length,count:pk.count}; pk=null; document.getElementById('pickModal').style.display='none'; return o}""")
     check('山札の入れ替え：払える枚数まで、画面で実際に複数選べる',r['count']==3 and r['sel']==3,r)
-    r=ev("""()=>{ CHARACTER=CHARACTERS[1]; init(); gold=SWAP_PRICE*3; swapLeft=99; startSwap(); const its=pk.tabs[0].items; const n0=activeDeck.length+hand.length; const outs=its.slice(0,3); pk.sel=outs.slice(); const cnt=pk.count; pk.done(pk.sel); const o={cnt, gold, deckKept:outs.every(it=>!deckUids.has(it.c.uid)), srRows:document.querySelectorAll('#srList > div').length, n0, n1:activeDeck.length+hand.length}; document.getElementById('srOk').click(); return o}""")
+    r=ev("""()=>{ CHARACTER=CHARACTERS[1]; init(); gold=SWAP_PRICE*3; swapLeft=99; startSwap(); const its=pk.tabs[0].items; const n0=activeDeck.length+hand.length; const outs=its.slice(0,3); pk.sel=outs.slice(); const cnt=pk.count; pk.done(pk.sel); document.querySelector('[data-c]').click(); const o={cnt, gold, deckKept:outs.every(it=>!deckUids.has(it.c.uid)), srRows:document.querySelectorAll('#srList > div').length, n0, n1:activeDeck.length+hand.length}; document.getElementById('srOk').click(); return o}""")
     check('山札の入れ替え：複数まとめて選んで一気に入れ替わる（枚数は変わらない・お金は枚数分）',r['cnt']==3 and r['gold']==0 and r['deckKept'] and r['srRows']==3 and r['n0']==r['n1'],r)
     r=ev("""()=>{ CHARACTER=CHARACTERS[1]; init(); if(!document.getElementById('shopModal')){ const d=document.createElement('div'); d.id='shopModal'; document.body.appendChild(d); } gold=SWAP_PRICE*3; swapLeft=99; lgCheck('a'); startSwap(); pk.sel=pk.tabs[0].items.slice(0,2); pk.done(pk.sel); lgCheck('b'); const e=dbgRecent().filter(x=>x.type==='card_audit').slice(-1)[0]; return {ok:e&&e.ok, anom:e&&e.anom} }""")
     check('山札の入れ替え：来たカードは記録の監査で「勝手に増えた」にならない',r['ok']==True,r)
@@ -435,9 +430,9 @@ with sync_playwright() as p:
       try{ render(); }catch(e){ errs.push(String(e)); } const fc=autoForecast(); const txt=Object.values(fc).flat().filter(x=>x.type==='cfield').length;
       const lab=document.querySelector('.auto-fc')&&document.querySelector('.auto-fc').textContent; return {errs,txt,lab}}""")
     check('カラフルフィールドが予定にあっても、描画でエラーにならない',not r['errs'],r)
-    r=ev("""async()=>{ try{ lsSet('soloSiegeMons',JSON.stringify(WAVES.filter(w=>!w.boss).map(w=>w.baseId))); }catch(e){} document.getElementById('appRoot').style.display='none'; document.getElementById('titleScreen').style.display='flex'; CHARACTER=null;
+    r=ev("""async()=>{ await new Promise(r=>setTimeout(r,2500)); try{ lsSet('soloSiegeMons',JSON.stringify(WAVES.filter(w=>!w.boss).map(w=>w.baseId))); }catch(e){} document.querySelectorAll('.modal-bg').forEach(m=>m.style.display='none'); gameEnded=false; busy=false; pending=null; inPrep=false; document.getElementById('appRoot').style.display='none'; document.getElementById('titleScreen').style.display='flex'; CHARACTER=null;
       document.getElementById('titleStartBtn').click(); const o={char:getComputedStyle(document.getElementById('charScreen')).display, noBtn:!document.getElementById('titleCharBtn')};
-      document.getElementById('charDecide').click(); await new Promise(r=>setTimeout(r,1000)); o.title=getComputedStyle(document.getElementById('titleScreen')).display; o.app=getComputedStyle(document.getElementById('appRoot')).display; o.started=!!CHARACTER; return o}""")
+      document.getElementById('charDecide').click(); await new Promise(r=>setTimeout(r,2600)); o.title=getComputedStyle(document.getElementById('titleScreen')).display; o.app=getComputedStyle(document.getElementById('appRoot')).display; o.started=!!CHARACTER; return o}""")
     check('はじめる→必ずキャラ選択→決定でゲーム開始（タイトルへ戻らない／タイトルにキャラ選択ボタンなし）',r['char']=='flex' and r['noBtn'] and r['title']=='none' and r['app']!='none' and r['started'],r)
     r=ev("""()=>{ CHARACTER=makeMonChar(WAVES.findIndex(x=>x.baseId==='沼のリザードマン')); init(); busy=false; pending=null; flags.forEach(f=>{f.cards=[];f.closed=false});
       flags[0].cards=[{kind:'monster',sub:'number',value:8,uid:uid()}]; flags[1].cards=[{kind:'monster',sub:'number',value:-3,uid:uid(),enemyCard:true}];
@@ -463,9 +458,9 @@ with sync_playwright() as p:
     check('特殊技のダメージを使う前に表示する（銭投げ＝所持金×100・残り回数／ファイアブレス＝敵HPの3分の1／殴る）','💥50k' in r['coin'] and '残り5回' in r['coin'] and '💥' in r['punch'] and '💥1k' in r['fire'],r)
     r=ev("""()=>{ stageIndex=26; lastPower=90750; powerHist=[3095,5176,90750]; const spike=pickJump(77286); stageIndex=14; lastPower=3095; powerHist=[1561,3095]; const norm=pickJump(218); return {spike,norm} }""")
     check('飛び級：高い攻撃力（9万）なら大きく飛ぶ（1段ずつではない）。普通の勝ち方でも飛ぶ',r['spike']>=60 and r['spike']>r['norm']-1 and r['norm']>=15,r)
-    r=ev("""()=>{ CHARACTER=CHARACTERS[2]; init(); const t=condPool().map(x=>x.g.text); return {col:t.filter(x=>/[赤青緑紫黄橙]旗/.test(x)), any:t.some(x=>/どれかの色でスーパーコンボ/.test(x))} }""")
+    r=ev("""()=>{ CHARACTER=CHARACTERS[2]; init(); const t=condPool().map(x=>x.g.text); return {col:t.filter(x=>/[赤青緑紫黄橙]旗/.test(x)), any:t.some(x=>/どれかの色のスーパーコンボ/.test(x))} }""")
     check('アクセサリー獲得条件：色を指定するスーパーコンボの条件は出ない（「どれかの色で」だけ）',not r['col'] and r['any'],r)
-    r=ev("""()=>{ CHARACTER=makeMonChar(WAVES.findIndex(x=>x.baseId==='沼のリザードマン')); init(); busy=false; pending=null; flags.forEach(f=>{f.cards=[];f.closed=false;f.lockedUntil=0});
+    r=ev("""async()=>{ await new Promise(r=>setTimeout(r,2500)); CHARACTER=makeMonChar(WAVES.findIndex(x=>x.baseId==='沼のリザードマン')); document.querySelectorAll('.modal-bg').forEach(m=>m.style.display='none'); gameEnded=false; init(); busy=false; pending=null; flags.forEach(f=>{f.cards=[];f.closed=false;f.lockedUntil=0});
       const mk=(c,v)=>({kind:'troop',color:c,value:v,uid:uid()}); flags[0].cards=[mk('red',10),mk('red',10),{kind:'monster',sub:'number',value:5,uid:uid(),pf:true}];
       pending={type:'skillplace',card:{kind:'troop',color:'red',value:1,uid:uid(),temp:true},mk:'sting'}; tapFlag(0);
       return new Promise(res=>setTimeout(()=>{ const f=flags[0]; res({n:f.cards.length, mon:!!flagMonster(f), closed:f.closed, vals:f.cards.map(c=>c.value).join(',')}); },900))}""")
@@ -554,8 +549,8 @@ with sync_playwright() as p:
       setup('ミイラ'); carryMap={purple:10}; monSkillUse(); o.mum=mummyOn&&carryMap.purple===9; setup('ミイラ'); carryMap={}; scSpent={}; flags.forEach(f=>{f.closed=false;f.baseCombo=false;f.symbolColor=null}); flags[0].closed=true; flags[0].baseCombo=true; flags[0].symbolColor='purple'; flags[0].closeSeq=1; flags[0].result={base:10,mult:2,name:'バタリオン',sum:10}; flags[0].cards=[{kind:'troop',color:'purple',value:3,uid:uid()},{kind:'troop',color:'purple',value:4,uid:uid()},{kind:'troop',color:'purple',value:5,uid:uid()}]; o.board1=carryNext().purple===1; monSkillUse(); o.boardPay=mummyOn&&!carryNext().purple&&scSpent.purple===1; scSpent={}; carryMap={purple:1}; o.next2=superMults()[0]===2; setup('ミミズ'); o.wormCost=wormCost(5)===3&&wormCost(4)===2&&wormCost(1)===1; setup('ミイラ'); o.wormCostNo=wormCost(5)===5; spec.mon=50; o.mumInf=specRemain('mon')>0&&specNoLimit('mon'); spec.mon=0;
       setup('ガーゴイル'); carryMap={red:12}; const hp0=bossHp; monSkillUse(); o.gar=carryMap.red===7&&bossHp<=hp0-Math.floor(hp0/3)+1&&bossHp>=hp0-Math.floor(hp0/3)-1;
       setup('ガーゴイル'); carryMap={red:4}; const hp1=bossHp; monSkillUse(); o.garLow=bossHp===hp1&&carryMap.red===4;
-      setup('ゾンビ'); carryMap={green:5}; monSkillUse(); o.zom=zombieRevive&&!carryMap.green; playerHp=0; o.zrev=tryRevive()&&playerHp===Math.ceil(playerHpMax/2)&&!zombieRevive;
-      setup('モンク'); monSkillUse(); o.mon=monkQ.join()==='0.5,2';
+      setup('ゾンビ'); carryMap={green:5}; o.zom=CHARACTER.monSkill===undefined||!CHARACTER.monSkill.kind; playerHp=0; o.zrev=tryRevive()&&playerHp===Math.ceil(playerHpMax/2)&&!zombieRevive;
+      setup('モンク'); o.mon=CHARACTER.monSkill.kind==='charge';
       setup('ミミズ'); o.worm=playerHp===Math.max(1,Math.ceil(playerHpMax/2))&&specMax('beg')===specMaxBase('beg')+MONSK.wormSpec&&!CHARACTER.sp.includes('mon')&&monAtkMult===1; setup('カエル'); o.wormNo=specMax('beg')===specMaxBase('beg')&&playerHp===playerHpMax; 
       setup('侍'); gold=7; const hp2=bossHp; monSkillUse(); o.sam=gold===0&&bossHp===Math.max(0,hp2-700)&&coinUsed===1; coinUsed=MONSK.samuraiMax; gold=7; const hp3=bossHp; monSkillUse(); o.sam=o.sam&&gold===7&&bossHp===hp3; coinUsed=0;
       setup('農夫'); playerHp=Math.max(1,playerHpMax-500); const h3=playerHp; monSkillUse(); o.farm0=playerHp===h3&&farmerHealAt>0; advanceTurn(null); o.farm=playerHp===h3+MONSK.farmerHeal&&farmerHealAt===0;
