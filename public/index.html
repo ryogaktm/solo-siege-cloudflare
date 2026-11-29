@@ -8717,7 +8717,7 @@ function makePanel(no){   // パネルを1枚作る：難しさを lo→hi に�
   const battle=condPool().filter(x=>!(x.g.done&&!x.g.final&&x.g.done()));
   const cum=[]; CUM_DEF.filter(d=>d[0]!=='win'&&cumAllowed(d[0]))   // 「敵を累計○体倒す」は重いので、新しく出さない（保存済みのパネルでは今までどおり数える）
     .forEach(d=>CUM_MULS.forEach((m,mi)=>{ const n=Math.round(d[1]*m*(1+PANEL_CUM_GROW*(no-1))); cum.push({key:`c_${d[0]}_${n}`,kind:d[0],lv:lo+(hi-lo)*mi/(CUM_MULS.length-1)}); }));
-  const cumSlots=new Set(shuffle([0,1,2,3,4,5,6,7,8]).slice(0,PANEL_MIX.cum)); let finals=0; const cumKinds=new Set(), fam={};
+  /* 最初のパネルには累計のマスを出さない（詰まるため） */ const cumSlots=new Set(no<=1?[]:shuffle([0,1,2,3,4,5,6,7,8]).slice(0,PANEL_MIX.cum)); let finals=0; const cumKinds=new Set(), fam={};
   for(let i=0;i<PANEL_N;i++){
     const t=lo+(hi-lo)*i/(PANEL_N-1);
     if(cumSlots.has(i)){ const c=cum.filter(x=>!cumKinds.has(x.kind)).sort((a,b)=>Math.abs(a.lv-t)-Math.abs(b.lv-t)).slice(0,3); if(c.length){ const x=c[Math.floor(Math.random()*c.length)]; cumKinds.add(x.kind); used.add(cumDef(x.key).text); cells.push({key:x.key,lv:+t.toFixed(2),ok:false}); continue; } }
