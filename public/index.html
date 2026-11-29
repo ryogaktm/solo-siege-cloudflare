@@ -9357,7 +9357,7 @@ function offerEquip(list,done){   // done＝全部聞き終わったあとにや
 }
 const DECK_PRICE_MULT=2.5;  // デッキ屋の値段倍率
 const SWAP_PRICE=Math.round(30*DECK_PRICE_MULT), UP_PRICE=Math.round(50*DECK_PRICE_MULT), CH_PRICE=Math.round(50*DECK_PRICE_MULT);
-const CARD_PRICE={redye:50,allshuffle:60,orgrev:100,scout:40,shuffle:40,holy:60,rehire:60,plead:60,defend:60,guidance:50,conscript:80,inspire:60,revolution:70,split:70,duplicate:70,fusion:70,alexander:90,darius:90};
+const CARD_PRICE={redye:50,allshuffle:60,orgrev:100,scout:40,shuffle:40,holy:60,rehire:60,plead:60,defend:60,guidance:50,conscript:80,inspire:60,revolution:70,split:70,duplicate:70,fusion:70,alexander:90,darius:45}   // 赤インフィニティは、青インフィニティの半額;
 const cardPrice=t=>Math.round((CARD_PRICE[t.type]||60)*DECK_PRICE_MULT);
 function swapPool(){   // 入れ替えで来るカードの元：ゲーム開始時の大山札と同じ構成（完全ランダム。同じカードが来ることもある）
   const a=[];
