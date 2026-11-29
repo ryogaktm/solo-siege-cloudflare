@@ -8649,6 +8649,7 @@ const PANEL_N=9;
 const PANEL_LV={lo:1, hi:3.2, step:0.7, max:6};   // パネルk枚目：一番やさしいマス lo+(k-1)*step 〜 一番むずかしいマス hi+(k-1)*step（難しさの上限 max）
 const PANEL_MIX={final:2, cum:3, fam:2};   // …／似た条件（文の頭が同じもの。例：「軍師カード「○○」を使う」「1回の攻撃で…」）は1枚に2つまで
 const famOf=k=>k.startsWith('c_')?k:(condDef(k)||{text:k}).text.replace(/「[^」]*」/g,'').replace(/[0-9０-９×.]+/g,'').slice(0,7);   // 1枚のパネルに入れる「倒した時に判定」のマスの上限／「累計」のマスの数
+const PANEL_CUM_SCALE=0.4;   // 累計の条件の数は、基本の数の1/2.5（1ゲームは5〜6戦しかないため）
 const PANEL_CUM_GROW=0.5;   // 累計の条件の数は、パネルが1枚進むごとに基本の数×0.5ずつ増える
 /* ★累計の条件（戦闘をまたいで数える。パネルが出てからの合計）：[種類, 基本の数, 文（{n}が数）, 単位] */
 const CUM_DEF=[['tac',6,'軍師カードを累計{n}枚使う','枚'],['role',6,'役がついた旗を累計{n}回完成させる（役なしは数えない）','回'],['win',2,'敵を累計{n}体倒す','体'],['atk',8,'一斉攻撃を累計{n}回する','回'],['eq',4,'数字5以上の装備カードを累計{n}枚使う','枚']];
@@ -8723,7 +8724,7 @@ function makePanel(no){   // パネルを1枚作る：難しさを lo→hi に�
   panelMakeNo=no; const [lo,hi]=panelRange(no), used=new Set(), cells=[];
   const battle=condPool().filter(x=>!(x.g.done&&!x.g.final&&x.g.done()));
   const cum=[]; CUM_DEF.filter(d=>d[0]!=='win'&&cumAllowed(d[0]))   // 「敵を累計○体倒す」は重いので、新しく出さない（保存済みのパネルでは今までどおり数える）
-    .forEach(d=>CUM_MULS.forEach((m,mi)=>{ const n=Math.round(d[1]*m*(1+PANEL_CUM_GROW*(no-1))); cum.push({key:`c_${d[0]}_${n}`,kind:d[0],lv:lo+(hi-lo)*mi/(CUM_MULS.length-1)}); }));
+    .forEach(d=>CUM_MULS.forEach((m,mi)=>{ const n=Math.max(1,Math.round(d[1]*PANEL_CUM_SCALE*m*(1+PANEL_CUM_GROW*(no-1)))); if(!cum.some(x=>x.key===`c_${d[0]}_${n}`)) cum.push({key:`c_${d[0]}_${n}`,kind:d[0],lv:lo+(hi-lo)*mi/(CUM_MULS.length-1)}); }));
   /* 最初のパネルには累計のマスを出さない（詰まるため） */ const cumSlots=new Set(no<=1?[]:shuffle([0,1,2,3,4,5,6,7,8]).slice(0,PANEL_MIX.cum)); let finals=0; const cumKinds=new Set(), fam={};
   for(let i=0;i<PANEL_N;i++){
     const t=lo+(hi-lo)*i/(PANEL_N-1);
