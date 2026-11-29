@@ -4128,6 +4128,7 @@ function refreshClosedFlags(){   // どのカード効果でも、完成した�
     f.sheetSum=nr.sum; f.symbolColor=flagSymbolColor(f); if(diff) addScore(diff);
     const yg=yakuGold(nr.name), more=Math.max(0,yg-(f.yakuPaid||0));
     if(more>0){ gold+=more; f.yakuPaid=yg; }
+    if(old.name!==nr.name){ try{ const RR=accStat.roles; if(f.roleCounted&&old.name&&RR[old.name]>0) RR[old.name]--; if(nr.name){ RR[nr.name]=(RR[nr.name]||0)+1; f.roleCounted=true; } else f.roleCounted=false; }catch(e){} }   // 役が変わったら、獲得条件の「役の回数」も変える
     if(old.name!==nr.name||diff) hint(`✨ 旗${fi+1}：${old.name||'役なし'}→${nr.name||'役なし'}（${diff>=0?'+':''}${diff}）${more>0?` 役ボーナス +${more}G`:''}`,true);
     dlog('flag_reeval',{flag:fi+1,from:old.name,to:nr.name,diff,gold:more});
   }); }catch(e){} finally{ refreshingFlags=false; }
@@ -8767,7 +8768,7 @@ function startBattleGoals(){ lanternUsed=false; accStat=blankBattleStat(); accSt
     setTimeout(show,500); }catch(e){}   // 山札の選択・敵ランキング（戦闘開始）など、画面が開いている間は出さない。全部閉じてから出す
 }
 function panelCellHtml(c){ const g=condDef(c.key); if(!g) return ''; const tag=g.cum?'<span class="pn-tag cum">累計</span>':g.final?'<span class="pn-tag fin">倒した時</span>':'<span class="pn-tag">1戦で</span>';
-  return `<div class="pn-cell${c.ok?' ok':''}">${tag}<div class="pn-t">${g.text}</div>${!c.ok&&g.prog?`<div class="pn-p">${g.prog}</div>`:''}${c.ok?'<div class="pn-stamp">CLEAR</div>':''}</div>`; }
+  return `<div class="pn-cell${c.ok?' ok':''}">${tag}<div class="pn-t">${g.text}</div>${!c.ok&&g.prog?`<div class="pn-p">${(inPrep&&!g.cum)?'次の戦いで最初から':g.prog}</div>`:''}${c.ok?'<div class="pn-stamp">CLEAR</div>':''}</div>`; }
 function showPanel(){   // パネル（3×3）を大きく見せる
   if(!panel) return; document.getElementById('panelModal')?.remove();
   const k=panel.cells.filter(c=>c.ok).length, bg=document.createElement('div'); bg.className='modal-bg'; bg.id='panelModal'; bg.style.cssText='display:flex;z-index:10000';
@@ -9663,7 +9664,7 @@ function resumeGame(){
 }
 (function(){
   const r=window.render;
-  window.render=function(){ const x=r.apply(this,arguments); try{ renderAccStrip(); const as=document.getElementById('accStrip'); if(as) as.style.display=''; renderCondBar(); }catch(e){} if(window.__onTitle) return x; if(gameEnded) clearSave(); else saveGame(); return x; };
+  window.render=function(){ const x=r.apply(this,arguments); try{ renderAccStrip(); const as=document.getElementById('accStrip'); if(as) as.style.display=''; if(panel&&!inPrep&&!gameEnded&&!window.__onTitle){ try{ checkGoalAnnounce(false); }catch(e){} } renderCondBar(); }catch(e){} if(window.__onTitle) return x; if(gameEnded) clearSave(); else saveGame(); return x; };
   const i0=window.init;
   window.init=function(){ window.__onTitle=false; clearSave(); const rv=i0.apply(this,arguments); startBattleGoals(); if(isWeakBody()) setTimeout(()=>showComment('良いカードが無かったら墓地に捨てて交換出来るよ。'),900); return rv; };   // ミジンコ・リーダーの説明セリフ
   document.getElementById('titleResumeBtn').onclick=resumeGame;
