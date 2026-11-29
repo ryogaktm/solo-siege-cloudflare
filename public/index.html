@@ -8723,7 +8723,7 @@ function cumAllowed(kind){ return kind==='tac'?!!CHARACTER.tactics:kind==='eq'?!
 function makePanel(no){   // パネルを1枚作る：難しさを lo→hi に並べた9マスに、近い難しさの条件を1つずつ入れる
   panelMakeNo=no; const [lo,hi]=panelRange(no), used=new Set(), cells=[];
   const battle=condPool().filter(x=>!(x.g.done&&!x.g.final&&x.g.done()));
-  const cum=[]; CUM_DEF.filter(d=>d[0]!=='win'&&cumAllowed(d[0]))   // 「敵を累計○体倒す」は重いので、新しく出さない（保存済みのパネルでは今までどおり数える）
+  const cum=[]; CUM_DEF.filter(d=>d[0]!=='win'&&d[0]!=='atk'&&cumAllowed(d[0]))   // 「敵を累計○体倒す」「一斉攻撃を累計○回」は無理があるので、新しく出さない（保存済みのパネルでは今までどおり数える）
     .forEach(d=>CUM_MULS.forEach((m,mi)=>{ const n=Math.max(1,Math.round(d[1]*PANEL_CUM_SCALE*m*(1+PANEL_CUM_GROW*(no-1)))); if(!cum.some(x=>x.key===`c_${d[0]}_${n}`)) cum.push({key:`c_${d[0]}_${n}`,kind:d[0],lv:lo+(hi-lo)*mi/(CUM_MULS.length-1)}); }));
   /* 最初のパネルには累計のマスを出さない（詰まるため） */ const cumSlots=new Set(no<=1?[]:shuffle([0,1,2,3,4,5,6,7,8]).slice(0,PANEL_MIX.cum)); let finals=0; const cumKinds=new Set(), fam={};
   for(let i=0;i<PANEL_N;i++){
