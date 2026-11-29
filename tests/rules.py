@@ -61,16 +61,16 @@ with sync_playwright() as p:
       o.clear=panel.clear; o.special=accCond.special; startBattleGoals(); o.no2=panel.no; o.cells2=panel.cells.length; o.harder=panel.cells.reduce((a,c)=>a+c.lv,0)>lv1; o.cum2=Object.keys(panel.cum).length;
       o.spDefs=ACC_DEFS_ALL.filter(d=>d.special).length; o.spInShop=ACC_DEFS.some(d=>d.special);
       return o}""")
-    check('パネル：戦闘が始まると9マスのパネルが出る（文の重複なし・累計3マス・「倒した時」は2マスまで）',r['no']==1 and r['cells']==9 and r['texts']==9 and r['bar'] and r['cum']==3 and r['fin']<=2,r)
+    check('パネル：戦闘が始まると9マスのパネルが出る（文の重複なし・1枚目は累計0マス・「倒した時」は2マスまで）',r['no']==1 and r['cells']==9 and r['texts']==9 and r['bar'] and r['cum']==0 and r['fin']<=2,r)
     check('パネル：マスをクリアすると選ぶ権利が1回ふえる（クリアしたマスの数と同じ）',r['ok1'] and r['picks1']==r['okN'],r)
     check('パネル：累計のマスは前の戦闘までの数＋今の戦闘の数で判定／戦闘の分は1回だけ足す',(not r['cumNo']) and r['cumOk'] and r['fold']==5,r)
     check('パネル：9マス全部で特別アクセサリー1回、次の戦闘で2枚目（もっと厳しい・累計は0から）',r['clear'] and r['special']==1 and r['no2']==2 and r['cells2']==9 and r['harder'] and r['cum2']==0,r)
     check('パネル：特別アクセサリーは3種類あり、店・宝箱の候補には入らない',r['spDefs']==3 and not r['spInShop'],r)
-    r=ev("""()=>{ CHARACTER=CHARACTERS.find(c=>c.equipment&&c.tactics&&c.combo); init(); introOn=false; inPrep=false; const o={}; startBattleGoals();
+    r=ev("""()=>{ CHARACTER=CHARACTERS.find(c=>c.equipment&&c.tactics&&c.combo); init(); introOn=false; inPrep=false; const o={}; hand.push({kind:'tactics',type:TACTICS_ON.find(t=>t.type!=='alexander'&&t.type!=='darius').type,uid:uid()}); startBattleGoals();
       const txt=condPool().map(x=>x.g.text); o.two=txt.some(t=>/2色以上でスーパーコンボ/.test(t)); o.eq=txt.some(t=>/以上の装備カードを/.test(t)); o.tt=txt.some(t=>/軍師カード「/.test(t)); o.any=txt.some(t=>/^どれかの色でスーパーコンボを戦闘で×2以上決める/.test(t));
       panel.cells.forEach(c=>c.ok=true); const C=panel.cells; C[0].ok=false; C[0].key='x_eq_5_1'; advanceTurn({kind:'monster',sub:'number',value:6,uid:uid()}); o.eqOk=accCond.picks===1;
       C[1].ok=false; C[1].key='x_two_2'; accStat.super={red:2,blue:3}; checkGoalAnnounce(false); o.twoOk=accCond.picks===2;
-      const tt=condPool().find(x=>x.key.startsWith('x_tt_')&&x.key.endsWith('_1')); C[2].ok=false; C[2].key=tt.key; const ty=tt.key.split('_')[2]; advanceTurn({kind:'tactics',type:ty,uid:uid()}); o.ttOk=accCond.picks===3;
+      const tt=condPool().find(x=>x.key.startsWith('c_tt:')&&x.key.endsWith('_1')); C[2].ok=false; C[2].key=tt.key; const ty=tt.key.split(':')[1].split('_')[0];   // 特定の軍師カードは累計の条件（c_tt:種類_枚数） advanceTurn({kind:'tactics',type:ty,uid:uid()}); o.ttOk=accCond.picks===3;
       // 難しさ：パネルが進むほど、マスの難しさの範囲が上がる
       o.r1=panelRange(1); o.r2=panelRange(2); o.r5=panelRange(5);
       return o}""")

@@ -4538,7 +4538,7 @@ function checkWaveOutcome(){
   if(playerHp<=0 && hasAcc('endure') && playerHpMax>1 && dbgP0>=playerHpMax*0.8){ playerHp=1; hint('ふんばるピアスが光った！体力1で踏みとどまった！',true); }
   if(dealt>accStat.maxDealt) accStat.maxDealt=dealt;
   accStat.minHp=Math.min(accStat.minHp,playerHp/playerHpMax);
-  if(defeated&&hasAcc('piggy')){ const iv=Math.floor(gold*ACC_NEW.piggyRate*accX());   // 上限なし if(iv>0){ gold+=iv; setTimeout(()=>hint(`🐷 利子の貯金箱！ 所持金が増えた +${iv}G`,true),500); } }
+  if(defeated&&hasAcc('piggy')){ const iv=Math.floor(gold*ACC_NEW.piggyRate*accX()); if(iv>0){ gold+=iv; setTimeout(()=>hint(`🐷 利子の貯金箱！ 所持金が増えた +${iv}G`,true),500); } }
   if(defeated){ if(dbgP0<=playerHpMax*0.3) accStat.lowHpWin=(accStat.lowHpWin||0)+1; if(dealt>=hpBefore*2) accStat.overkill=(accStat.overkill||0)+1; if(hpBefore>0) accStat.overMax=Math.max(accStat.overMax||0,dealt/hpBefore); }
   checkGoalAnnounce(defeated);
   if(defeated){ try{ saveGame(true); }catch(e){} }   // 敵を倒した瞬間に保存（演出中にアプリが落ちても、勝利の続きから再開できる）
@@ -9052,6 +9052,7 @@ function runAccPicks(resumed){   // 条件をクリアした回数ぶん、ラ�
 }
 function finishChest(resumed){
   document.getElementById('chestModal').style.display='none';
+  if(panel&&panel.clear&&!condOff()&&!introNoAcc()&&!(accCond&&accCond.special>0)){ panel=makePanel(panel.no+1); panelNew=true; try{ saveGame(); }catch(e){} }   // 全部クリアしたパネルは、アクセサリーを選び終えたらすぐ次のパネルへ（準備画面で新しい条件が見える）
   if(resumed===true){ refreshPrep(); document.getElementById('prepModal').style.display='flex'; }
   else if(CHARACTER&&['ミジンコ','ミジンコリーダー','ミジンコキング'].includes(CHARACTER.mon)){   // ミジンコは店（準備画面）を出さず、そのまま次の戦いへ
     closeStrayModals(); try{ restoreAllMods(); }catch(e){}
