@@ -3833,7 +3833,8 @@ function evaluate(f){
   if(runOK&&same){name='ウェッジ';mult=5;tier='wedge';} else if(toak&&same){name='ロイヤルファランクス';mult=10;tier='wedge';} else if(toak){name='ファランクス';mult=3.5;tier='phalanx';}
   else if(same){name='バタリオン';mult=2.5;tier='battalion';} else if(runOK){name='スカーミッシュ';mult=3;tier='skirmish';} else {name='ホスト';mult=1;tier='host';}
   if(cs.some(c=>c.voided)){ name='ホスト'; mult=1; tier='host'; }   // ワームホールに無効にされたカードがあると役にならない
-  { const rk={'ウェッジ':'wedge','ロイヤルファランクス':'royal','ファランクス':'phalanx','スカーミッシュ':'skirmish','バタリオン':'battalion'}[name]; if(rk && hasAcc('role_'+rk)) mult*=(1+0.5*accX()); if(rk && hasAcc('yaku_only')) mult*=(1+0.5*accX()); }   // 役のみの指輪：役のある旗は1.5倍
+  { const rk={'ウェッジ':'wedge','ロイヤルファランクス':'royal','ファランクス':'phalanx','スカーミッシュ':'skirmish','バタリオン':'battalion'}[name]; if(rk && hasAcc('role_'+rk)) mult*=(1+(rk==='wedge'?1:0.5)*accX());   // 同色連番のブレスレットだけ2倍、ほかは1.5倍
+     if(rk && hasAcc('yaku_only')) mult*=(1+0.5*accX()); }   // 役のみの指輪：役のある旗は1.5倍
   let accM=1; const accNote=[];   // 旗の作り方で強くなるアクセサリー（役の倍率とは別に、旗の攻撃力にかかる。役なし判定は変わらない）
   if(accEq.length){
     const k=accX();
@@ -8458,7 +8459,7 @@ function buildAccDefs(){
   ALL_GAME_COLORS.forEach(c=>L.push({id:'super15_'+c,color:c,name:`${SHORTC(c)}のリング`,icon:'💍',desc:`${SHORTC(c)}のスーパーコンボのとき、倍率が1.25倍（ネックレスと重ね掛け可）`}));
   ALL_GAME_COLORS.forEach(c=>L.push({id:'super2_'+c,color:c,name:`${SHORTC(c)}のネックレス`,icon:'📿',desc:`${SHORTC(c)}のスーパーコンボのとき、倍率が1.5倍（リングと重ね掛け可）`}));
   [['wedge','ウェッジ','同色連番のブレスレット','⌚'],['royal','ロイヤルファランクス','同色同数の首輪','👑'],['phalanx','ファランクス','同じ数字の指輪','💍'],['skirmish','スカーミッシュ','連番の鼻輪','🔘'],['battalion','バタリオン','同じ色のバングル','🪢']]
-    .forEach(([k,jp,nm,ic])=>L.push({id:'role_'+k,roleName:jp,name:nm,icon:ic,desc:`${ROLE_P[jp]}旗の倍率がさらに1.5倍になる`}));
+    .forEach(([k,jp,nm,ic])=>L.push({id:'role_'+k,roleName:jp,name:nm,icon:ic,desc:`${ROLE_P[jp]}旗の倍率がさらに${k==='wedge'?2:1.5}倍になる`}));
   L.push({id:'hp_x15',name:'体力のピアス',icon:'🧿',desc:'最大体力が1.5倍になる'});
   L.push({id:'hp_x2',name:'大体力のピアス',icon:'💎',desc:'最大体力が2倍になる'});
   L.push({id:'glass',name:'背水のピアス',icon:'⏳',desc:'体力が1になる代わりに、敵の動きが1ターンに1回から2ターンに1回になる'});
