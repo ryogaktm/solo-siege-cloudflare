@@ -2978,7 +2978,7 @@ function enemyAtkAt(t){
   const fk=FLAG_COUNT/BALANCE.flagCountAtkBase;
   return Math.round((w.atk + w.grow*(hasAcc('slow_chain')?Math.max(0,1-ACC_NEW.chain*accX()):1)*te)*fk*mult*monAtkMult*usurpMul);
 }
-const ACC_PARAM={quickTurns:12, quickMul:5, quickMulNoRole:2, quickTurns2:15, quickMul2:1.5, quickMulNoRole2:1.1};   // 早撃ちのブーツ：このターン以内に全部の旗を完成させて攻撃すると、総攻撃力がこの倍になる（倍の腕輪で増え分が2倍）
+const ACC_PARAM={quickTurns:12, quickMul:5, quickMulNoRole:5, quickTurns2:15, quickMul2:1.5, quickMulNoRole2:1.5};   // 早撃ちのブーツ：このターン以内に全部の旗を完成させて攻撃すると、総攻撃力がこの倍になる（倍の腕輪で増え分が2倍）
 function quickMult(t,noRole){   // 12ターン以内：全部役あり×5／役なし混じり×2。15ターン以内：×1.5／×1.1（倍の腕輪で増え分が2倍）
   if(!hasAcc('quick_boots')) return 1;
   const m=t<=ACC_PARAM.quickTurns?(noRole?ACC_PARAM.quickMulNoRole:ACC_PARAM.quickMul):t<=ACC_PARAM.quickTurns2?(noRole?ACC_PARAM.quickMulNoRole2:ACC_PARAM.quickMul2):1;
@@ -4495,7 +4495,7 @@ function checkWaveOutcome(){
   const atkTurn=prevSnap?prevSnap.t:enemyTurn, atkPoison=prevSnap?prevSnap.pp:poisonPenalty;
   const qTurn=prevSnap&&prevSnap.wt!=null?prevSnap.wt:waveTurns(), noRoleQ=hasNoRoleFlag(), qm=quickMult(qTurn,noRoleQ), rawAtk=Math.max(0, score-atkPoison)*qm, halved=!!dis.halfNext;
   if(qTurn<=ACC_PARAM.quickTurns) accStat.fastAtk=(accStat.fastAtk||0)+1;   // 取得条件：ブーツを持っていなくても数える
-  if(qm>1){ try{ hint(`👢 早撃ち！ ${qTurn}ターンで完成${noRoleQ?'（役のない旗あり）':'（全部役あり）'} → 総攻撃力×${qm}`,true); playSfx('combo'); }catch(e){} }
+  if(qm>1){ try{ hint(`👢 早撃ち！ ${qTurn}ターンで攻撃 → 総攻撃力×${qm}`,true); playSfx('combo'); }catch(e){} }
   const accParts=accAtkParts(qTurn), coinHead=hasAcc('gambler')?Math.random()<0.5:null, coinM=coinHead===null?1:coinHead?1+ACC_NEW.coinWin*accX():ACC_NEW.coinLose, accM2=accParts.reduce((a,p)=>a*p[1],1)*coinM;
   const monkM=monkQ.length?monkQ.shift():1, fxM=(atkFx.oath?SKP.oath:1)*(atkFx.rush?5:1)*(atkFx.dive?3:1)*(provenOn()?2:1)*accM2, pAtk=rawAtk*(halved?DIS_PARAM.halfAtk:1)*plAtkMult*monkM*fxM, eAtk=enemyAtkAt(atkTurn)*(atkFx.rush?5:1)*(atkFx.slime?0.5:1);   // 突進（敵も自分も2倍）・闇の誓い（自分10倍）
   if(atkFx.rush||atkFx.oath){ try{ stageDmgPop('player',(atkFx.oath?'🌑闇の誓い ×'+SKP.oath+' ':'')+(atkFx.rush?'🐂突進 ×5':''),'',true); }catch(e){} atkFx.rush=false; atkFx.oath=false; }
@@ -8471,7 +8471,7 @@ function buildAccDefs(){
   L.push({id:'clairvoyant',name:'千里眼のメガネ',icon:'👓',desc:'20手先までの手札（引く順番どおり）が見える（ホストの指輪で消えたNextも見える）'});
   L.push({id:'double_x',name:'倍の腕輪',icon:'✖️',desc:'ほかのアクセサリーの効果が2倍になる（倍率の増え分・体力の増え分・手札の増える数・特殊技の回数など）。代わりに敵のターンも2倍の速さで進む'});
   L.push({id:'hand',name:'手札+1のチャーム',icon:'🃏',desc:'手札の枚数が1枚増える'});
-  L.push({id:'quick_boots',name:'早撃ちのブーツ',icon:'👢',desc:`全部の旗を完成させて攻撃すると、${ACC_PARAM.quickTurns}ターン以内なら総攻撃力が${ACC_PARAM.quickMul}倍、${ACC_PARAM.quickTurns2}ターン以内なら${ACC_PARAM.quickMul2}倍になる（全部の旗が役ありの時。役のない旗が混ざっていると、それぞれ${ACC_PARAM.quickMulNoRole}倍・${ACC_PARAM.quickMulNoRole2}倍）`});
+  L.push({id:'quick_boots',name:'早撃ちのブーツ',icon:'👢',desc:`全部の旗を完成させて攻撃すると、${ACC_PARAM.quickTurns}ターン以内なら総攻撃力が${ACC_PARAM.quickMul}倍、${ACC_PARAM.quickTurns2}ターン以内なら${ACC_PARAM.quickMul2}倍になる（役のない旗があっても同じ。突撃で攻撃した時も有効）`});
   L.push({id:'yaku_only',name:'役のみの指輪',icon:'📜',desc:'装備中、役が成り立つカードしか旗に置けなくなる。代わりに、役のある旗の攻撃力が1.5倍になる。無理に役なしのカードを置くと、指輪が壊れて倍率も元に戻る'});
   L.push({id:'sp_bullet',sp:'bullet',name:'素早さのバンダナ',icon:'⏱',desc:'特殊技「バレットタイム」が使えるようになる（敵ごとに2回）。使うと5ターンの間、時間が止まる（敵も、ターンも進まない。連続では使えない）'});
   Object.keys(SP_NAME).forEach(k=>L.push({id:'sp_'+k,sp:k,name:`${SP_NAME[k]}の${SP_ACC[k]}`,icon:SP_ICON[k],desc:`特殊技「${SP_NAME[k]}」が使えるようになる（敵ごとに2回）`}));
