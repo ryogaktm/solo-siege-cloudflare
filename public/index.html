@@ -4078,7 +4078,7 @@ function advanceTurn(usedCard){
   if(!bt && enemyFreeze>0){ enemyFreeze--; stepped=false; }   // 反射の手鏡：封鎖を返された敵は動けない
   if(!bt && stoneLeft>0){ stoneLeft--; stepped=false; }   // メデューサ：石化（ターンは進むが、敵の攻撃力の上昇と妨害は止まる）
   if(!bt && possessOrig && turnCounter>=possessUntil) possessRevert();   // 憑依の時間切れ
-  if(!bt&&CHARACTER&&monIs('アリ')&&playerHp>0) { const g=Math.max(1,Math.round(playerHpMax/10)); playerHpMax+=g; playerHp+=g; }   // アリ：毎ターン最大体力が1割ふえる（現在の体力も同じだけ）
+  if(!bt&&CHARACTER&&monIs('アリ')&&playerHp>0) { const g=Math.max(1,Math.round(playerHpMax/10)); hpBonus+=g; recalcHpMax(); }   /* アリ：毎ターン最大体力が1割ふえる（現在の体力も同じだけ）。最大体力のボーナスに積むので、栄養ドリンクやアクセサリーで再計算しても消えない */
   if(CHARACTER&&monIs('毒キノコ')){   // 毒の胞子：数字カードを置くと今のダメージを与えて2倍に。それ以外の行動だと、次のダメージが半分になる（最小1）
     if(usedCard&&usedCard.kind==='troop'){
       const md=mushDmg; mushDmg=Math.min(mushDmg*2,1e15);
