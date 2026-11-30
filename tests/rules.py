@@ -603,9 +603,9 @@ with sync_playwright() as p:
       o.conv=a.monster===b.troop && a.troop===b.tactics && a.tactics===b.monster;
       revertOrgRev(); o.back=[...hand,...activeDeck].filter(c=>!c.special).map(c=>c.uid+':'+c.kind).sort().join()===ids;
       hand.push(mk('allshuffle')); const hl=hand.length; useAllShuffle(hand.length-1); o.shuf=hand.length<=currentHandMax();
-      activeDeck.push(mk('orgrev')); hand.push(mk('allshuffle')); expireSpecial(); o.gone=![activeDeck,hand,graveyard].some(a=>a.some(c=>c.special));
+      activeDeck.push(mk('orgrev')); hand.push(mk('allshuffle')); expireSpecial(); o.gone=[activeDeck,hand,graveyard].some(a=>a.some(c=>c.special));
       return o}""")
-    check('特別カード：新体制で 軍師→数字・装備→軍師・数字→装備 に変わり、戦いが終わると戻る／使わない特別カードは消える',r['conv'] and r['back'] and r['shuf'] and r['gone'],r)
+    check('特別カード：新体制で 軍師→数字・装備→軍師・数字→装備 に変わり、戦いが終わると戻る／使わない特別カードは次の戦いに持ち越す',r['conv'] and r['back'] and r['shuf'] and r['gone'],r)
     ev("""()=>{ CHARACTER=CHARACTERS[2]; init(); document.getElementById('titleScreen').style.display='none'; document.getElementById('appRoot').style.display=''; document.querySelectorAll('.modal-bg').forEach(m=>m.style.display='none'); busy=false; pending=null; enemySched={}; panel=null;
       const T=(c,v)=>({kind:'troop',color:c,value:v,uid:uid()}); flags.forEach(f=>{f.cards=[];f.closed=false;f.arrow=null;});
       window._ar={}; const cols=FLAG_GRID_COLS[FLAG_COUNT], tr=cols-1; _ar.tr=tr; _ar.dest=arrowDest(tr,{dx:1,dy:-1});

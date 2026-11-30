@@ -1582,8 +1582,8 @@ const TACTICS = [
   {type:'promote',name:'昇格',short:'昇格',desc:`旗を1つ選んで、そこの数字カード（数字のある装備も）を全部+${PROMOTE_UP}する。完成した旗でもOK（役と点を計算し直し、役が上がれば役ボーナスも出る）`,count:NEWTAC_COUNT,isNew:true},
   {type:'redye',name:'染め直し',short:'染め直し',desc:'手札の数字カードを1枚選んで、好きな色に変える（この戦いの間）',count:NEWTAC_COUNT,isNew:true},
   {type:'bribe',name:'買収',short:'買収',desc:`${BRIBE_COST}Gを払って、次に来る敵の妨害を1つ取り消す`,count:NEWTAC_COUNT,isNew:true},
-  {type:'allshuffle',name:'シャッフル',short:'シャッフル',desc:'手札をすべて山札に入れて、山札を完全にシャッフルする。そのあと手札を引き直す。（店だけの特別カード・この戦いだけ使える）',count:0,special:true},
-  {type:'orgrev',name:'新体制',short:'新体制',desc:'山札と手札のカードの種類が入れ替わる。軍師カード→数字カード、装備カード→軍師カード、数字カード→装備カード。この戦いが終わると元に戻る。（店だけの特別カード・この戦いだけ使える）',count:0,special:true},
+  {type:'allshuffle',name:'シャッフル',short:'シャッフル',desc:'手札をすべて山札に入れて、山札を完全にシャッフルする。そのあと手札を引き直す。（店だけの特別カード・使い切れなくても次の戦いに持ち越せる）',count:0,special:true},
+  {type:'orgrev',name:'新体制',short:'新体制',desc:'山札と手札のカードの種類が入れ替わる。軍師カード→数字カード、装備カード→軍師カード、数字カード→装備カード。この戦いが終わると元に戻る。（店だけの特別カード・使い切れなくても次の戦いに持ち越せる）',count:0,special:true},
 ];
 const TACTIC_OFF=['plead','allshuffle','orgrev'];   // 一旦、山札・報酬・店に出さないカード（命乞い）。持っている分は使える
 const TACTICS_ON=TACTICS.filter(t=>!TACTIC_OFF.includes(t.type));
@@ -5186,7 +5186,8 @@ function revertOrgRev(){   // 戦いが終わったら、新体制で変わっ�
   });
   orgMap=new Map();
 }
-function expireSpecial(){   // 使わなかった特別カードは、戦いが終わると消える
+function expireSpecial(){   // 特別カードは、使い切れなくても次の戦いに持ち越す（消さない）
+  return;
   const sp=c=>c&&c.special;
   if(![activeDeck,hand,graveyard,stomach].some(a=>a.some(sp))) return;
   lgOp('特別カードの期限切れ',()=>{ activeDeck=activeDeck.filter(c=>!sp(c)); hand=hand.filter(c=>!sp(c)); graveyard=graveyard.filter(c=>!sp(c)); stomach=stomach.filter(c=>!sp(c)); });
@@ -6682,7 +6683,7 @@ function cardInfoContent(c){
   else if(isAlexanderCard(c)) extra=TACTIC_EXTRA.alexander;
   else extra=TACTIC_EXTRA[c.type]||c.desc||'万能カード。強さ8として扱い、配置制限を無視する。';
   if(c.purchased) extra += '<br><b style="color:var(--danger)">景品なので、使ったら無くなります。</b>';
-  if(c.special) extra += '<br><b style="color:#ffd75e">✨店だけの特別カード。この戦いの間しか使えません（使わないまま戦いが終わると消えます）。</b>';
+  if(c.special) extra += '<br><b style="color:#ffd75e">✨店だけの特別カード。使い切れなくても、次の戦いに持ち越せます。</b>';
   return `<p><b>${c.name||c.short||cardDisplayName(c)}</b></p><p>${extra}</p>`;
 }
 function showCardInfo(idx){
@@ -9308,7 +9309,7 @@ function openCardShop(){   // 使い捨てカード屋：全部の軍師カー�
     list.appendChild(el); ups.push(()=>{ const q=cardQty[t.type]||0, n=el.querySelector('.qty-num'); n.textContent=q; n.classList.toggle('on',q>0); el.querySelector('[data-d="-1"]').disabled=q<=0; });
     prices[t.type]=price;
   };
-  sec('店だけの特別カード（この戦いだけ使える）'); spec.forEach(t=>add(t,true));
+  sec('店だけの特別カード（使い切れなければ持ち越し）'); spec.forEach(t=>add(t,true));
   sec('軍師カード（全種類）'); norm.forEach(t=>add(t,false));
   const yes=bg.querySelector('#csYes');
   const total=()=>[...spec,...norm].reduce((a,t)=>a+(cardQty[t.type]||0)*prices[t.type],0), count=()=>[...spec,...norm].reduce((a,t)=>a+(cardQty[t.type]||0),0);
