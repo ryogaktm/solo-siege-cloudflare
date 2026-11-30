@@ -3709,6 +3709,7 @@ function init(){
 }
 let deckUids=new Set(); // 山札メンバーのuid（盤面に置くとカードがコピーされるためフラグでなくuidで管理）
 /* ===== 山札構築（1ゲーム通して同じ山札。大山札から入れ替え） ===== */
+function livePur(c){ return !!c&&!!c.purchased&&!graveyard.includes(c)&&!flags.some(f=>f.cards.includes(c)); }   // 使い捨てカードは、使った（墓地・旗に出た）ら山札の一覧から消す
 function allCardsUnique(){
   const seen=new Set(), out=[];
   [activeDeck,grandDeck,hand,graveyard,stomach,pendingRewardCards,...flags.map(f=>f.cards)].forEach(arr=>arr.forEach(c=>{
@@ -7084,7 +7085,7 @@ function colorPool(color, needRoom){
   return out;
 }
 function pickRandom(arr,n){ const a=arr.slice(); shuffle(a); return a.slice(0,n); }
-function logShopDeck(kind,n){ try{ const cs=allCardsUnique().filter(c=>(deckEligible(c)&&c.inDeck)||c.purchased); const col={}, ten={}; cs.forEach(c=>{ if(c.kind==='troop'){ col[c.color]=(col[c.color]||0)+1; if(c.value===10) ten[c.color]=(ten[c.color]||0)+1; } }); dlog('shop_deck',{kind,changed:n,deck:cs.length,colors:col,tens:ten}); }catch(e){} }
+function logShopDeck(kind,n){ try{ const cs=allCardsUnique().filter(c=>(deckEligible(c)&&c.inDeck)||livePur(c)); const col={}, ten={}; cs.forEach(c=>{ if(c.kind==='troop'){ col[c.color]=(col[c.color]||0)+1; if(c.value===10) ten[c.color]=(ten[c.color]||0)+1; } }); dlog('shop_deck',{kind,changed:n,deck:cs.length,colors:col,tens:ten}); }catch(e){} }
 function applyColorPlus3(color){
   const targets=pickRandom(colorPool(color,true),3);
   targets.forEach(c=>{ c.value=Math.min(10,c.value+1); if(c.origValue!==undefined) c.origValue=Math.min(10,c.origValue+1); });
@@ -7873,7 +7874,7 @@ document.getElementById('endChangeChar').onclick=()=>{
   document.getElementById('charScreen').style.display='flex';
 };
 document.getElementById('grandPileBtn').onclick=()=>showCardListModal('大山札', grandDeck);
-document.getElementById('deckPileBtn').onclick=()=>{ if(discardGuidanceCard('deck')) return; { const rest=new Set(activeDeck.map(c=>c.uid)); showCardListModal('山札', allCardsUnique().filter(c=>(deckEligible(c)&&c.inDeck)||c.purchased), new Set(allCardsUnique().filter(c=>!rest.has(c.uid)).map(c=>c.uid))); } };
+document.getElementById('deckPileBtn').onclick=()=>{ if(discardGuidanceCard('deck')) return; { const rest=new Set(activeDeck.map(c=>c.uid)); showCardListModal('山札', allCardsUnique().filter(c=>(deckEligible(c)&&c.inDeck)||livePur(c)), new Set(allCardsUnique().filter(c=>!rest.has(c.uid)).map(c=>c.uid))); } };
 document.getElementById('gravePileBtn').onclick=()=>{ if(discardGuidanceCard('grave')) return; showCardListModal('墓地', graveyard); };
 document.getElementById('cardListClose').onclick=()=>document.getElementById('cardListModal').style.display='none';
 document.getElementById('rehireCancel').onclick=()=>{
@@ -9199,7 +9200,7 @@ function updAllBars(){ ['shopBody','shopDeckMini','accUpper','accDeckMini','card
 function updBarsSoon(){ updAllBars(); requestAnimationFrame(updAllBars); setTimeout(updAllBars,150); setTimeout(updAllBars,500); }
 function renderShopMini(m,sel){
   const box=m.querySelector(sel||'#shopDeckMini'); if(!box) return;
-  let cards=[]; try{ cards=allCardsUnique().filter(c=>(deckEligible(c)&&c.inDeck)||c.purchased); }catch(e){}
+  let cards=[]; try{ cards=allCardsUnique().filter(c=>(deckEligible(c)&&c.inDeck)||livePur(c)); }catch(e){}
   const kindOrder=c=> c.kind==='troop'?0 : c.kind==='monster'?1 : 2;
   cards.sort((a,b)=>{ if(kindOrder(a)!==kindOrder(b)) return kindOrder(a)-kindOrder(b); if(a.kind==='troop'){ if(a.color!==b.color) return COLORS.indexOf(a.color)-COLORS.indexOf(b.color); return a.value-b.value; } return String(a.type||a.name||'')>String(b.type||b.name||'')?1:-1; });
   let eq=[]; if(!sel){ try{ eq=accEq.map(aid=>accOwned.find(o=>o.aid===aid)).filter(Boolean).map(o=>accDef(o.id)).filter(Boolean); }catch(e){} }
@@ -9472,7 +9473,7 @@ function renderPicker(){
   const ok=document.getElementById('pickOk'); ok.disabled=pk.sel.length<need; ok.textContent=pk.okText;
 }
 document.getElementById('pickCancel').onclick=()=>{ pk=null; document.getElementById('pickModal').style.display='none'; };
-document.getElementById('pickDeckView').onclick=()=>{ try{ showCardListModal('いまの山札', allCardsUnique().filter(c=>(deckEligible(c)&&c.inDeck)||c.purchased)); }catch(e){} };
+document.getElementById('pickDeckView').onclick=()=>{ try{ showCardListModal('いまの山札', allCardsUnique().filter(c=>(deckEligible(c)&&c.inDeck)||livePur(c))); }catch(e){} };
 document.getElementById('pickOk').onclick=()=>{
   if(!pk) return; const need=Math.min(pk.count, pk.need||pk.count); if(pk.sel.length<need) return;
   const f=pk.done, sel=pk.sel.slice(); pk=null;
@@ -9532,7 +9533,7 @@ try{ const pb0=document.getElementById('predBox'), cb0=document.getElementById('
 document.getElementById('accBtn').onclick=openAccModal;
 document.getElementById('prepAcc').onclick=openAccModal;
 document.getElementById('prepAccView').onclick=()=>{ if(panel) showPanel(); else hint('いまはアクセサリー獲得パネルがありません。'); };   // 準備画面から、アクセサリー獲得条件のパネルを見る
-document.getElementById('prepDeckView').onclick=()=>{ try{ showCardListModal('いまの山札', allCardsUnique().filter(c=>(deckEligible(c)&&c.inDeck)||c.purchased)); }catch(e){ showCardListModal('山札', activeDeck.concat(hand,graveyard)); } };
+document.getElementById('prepDeckView').onclick=()=>{ try{ showCardListModal('いまの山札', allCardsUnique().filter(c=>(deckEligible(c)&&c.inDeck)||livePur(c))); }catch(e){ showCardListModal('山札', activeDeck.concat(hand,graveyard)); } };
 document.getElementById('prepBuyAcc').onclick=()=>openShop('buyacc');
 document.getElementById('prepBuyDeck').onclick=()=>openShop('buydeck');
 document.getElementById('prepSell').onclick=()=>openShop('sell');
