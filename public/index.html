@@ -4140,8 +4140,9 @@ function refreshClosedFlags(){   // どのカード効果でも、完成した�
     dlog('flag_reeval',{flag:fi+1,from:old.name,to:nr.name,diff,gold:more});
   }); }catch(e){} finally{ refreshingFlags=false; }
 }
-/* 連撃：役を完成させた順に旗へ 1・2・3・4 と番号が付く。n番目の旗の最後の数字が、n+1番目の旗の最初の数字と同数か連番なら、n番目の旗の攻撃力が1.5倍。
+/* 連撃：役を完成させた順に旗へ 1・2・3・4 と番号が付く。n番目の旗の最後の数字と、n+1番目の旗の最初の数字が同数か連番なら、n+1番目の旗の攻撃力が1.5倍。
    1番目からつながっているところまでが連撃で、途切れたらそこで止まる（1番目と4番目のように、番号が離れた旗どうしは関係ない）。
+   つながるカードを旗の最初に置いた瞬間に予告の演出が出る。その旗の役が揃わなければ不発。
    インフィニティ：旗の最初に出したら成立しない／最後に出したら、その前のカードの数字として数える／全部インフィニティなら数字なし */
 const REN_MUL=1.5;
 const renIsWild=c=>{ try{ return c.kind==='wild'||isWildCard(c); }catch(e){ return false; } };
@@ -4153,9 +4154,24 @@ function renWanted(){
   for(let i=0;i<order.length-1;i++){
     const a=renLastNum(order[i]), b=renFirstNum(order[i+1]);
     if(a==null||b==null||Math.abs(a-b)>1) break;   // 途切れたら、そこで止まる
-    if(!order[i].negated&&order[i].result.base>0) want.add(order[i]);
+    if(!order[i+1].negated&&order[i+1].result.base>0) want.add(order[i+1]);   // 倍率がかかるのは、つながった側（後から完成した旗）
   }
   return want;
+}
+function renTail(){   // 連撃がここまで途切れずにつながっている、いちばん最後に完成した旗（なければnull）
+  const order=flags.filter(f=>f.closed&&f.result&&f.closeSeq!=null).sort((a,b)=>a.closeSeq-b.closeSeq);
+  for(let i=0;i<order.length-1;i++){ const a=renLastNum(order[i]), b=renFirstNum(order[i+1]); if(a==null||b==null||Math.abs(a-b)>1) return null; }
+  return order.length?order[order.length-1]:null;
+}
+function renPreSync(){   // つながるカードを置いた瞬間の予告（役が揃わなければ不発）
+  const tail=renTail();
+  flags.forEach((f,fi)=>{
+    if(f.closed){ return; }
+    let ok=false;
+    if(tail&&f.cards.length>=1){ const a=renLastNum(tail), b=renFirstNum(f); ok=a!=null&&b!=null&&Math.abs(a-b)<=1; }
+    if(ok&&!f.renPre){ f.renPre=true; try{ bigFx('🔥','連撃！',`旗${fi+1}：この旗の役が揃うと攻撃力×${REN_MUL}`); playSfx('combo'); }catch(e){} try{ dlog('ren_pre',{flag:fi+1}); }catch(e){} }
+    else if(!ok&&f.renPre){ f.renPre=false; }
+  });
 }
 function renSync(){
   const want=renWanted();
@@ -6372,7 +6388,7 @@ function render(){
           <div class="frb-total" style="font-size:${dvFs}px">${markIcon}${displayVal}${comboTag}</div>
           <div class="frb-name">${f.result.isMonster?f.result.name:markNums(f.cards)}</div>
           <div class="frb-grade">×${f.result.mult}</div>
-          ${f.ren?'<div class="frb-ren">🔥連撃 ×1.5</div>':''}
+          ${f.ren?'<div class="frb-ren">🔥連撃 ×1.5</div>':(f.renPre&&!f.closed?'<div class="frb-ren">🔥連撃？</div>':'')}
         </div>`;
       }
     }
@@ -9712,7 +9728,7 @@ function resumeGame(){
 }
 (function(){
   const r=window.render;
-  window.render=function(){ const x=r.apply(this,arguments); try{ renderAccStrip(); const as=document.getElementById('accStrip'); if(as) as.style.display=''; if(!inPrep&&!gameEnded&&!window.__onTitle){ try{ renSync(); }catch(e){} } if(panel&&!inPrep&&!gameEnded&&!window.__onTitle){ try{ checkGoalAnnounce(false); }catch(e){} } renderCondBar(); }catch(e){} if(window.__onTitle) return x; if(gameEnded) clearSave(); else saveGame(); return x; };
+  window.render=function(){ const x=r.apply(this,arguments); try{ renderAccStrip(); const as=document.getElementById('accStrip'); if(as) as.style.display=''; if(!inPrep&&!gameEnded&&!window.__onTitle){ try{ renSync(); renPreSync(); }catch(e){} } if(panel&&!inPrep&&!gameEnded&&!window.__onTitle){ try{ checkGoalAnnounce(false); }catch(e){} } renderCondBar(); }catch(e){} if(window.__onTitle) return x; if(gameEnded) clearSave(); else saveGame(); return x; };
   const i0=window.init;
   window.init=function(){ window.__onTitle=false; clearSave(); const rv=i0.apply(this,arguments); startBattleGoals(); if(isWeakBody()) setTimeout(()=>showComment('良いカードが無かったら墓地に捨てて交換出来るよ。'),900); return rv; };   // ミジンコ・リーダーの説明セリフ
   document.getElementById('titleResumeBtn').onclick=resumeGame;
