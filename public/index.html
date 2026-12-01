@@ -6990,7 +6990,7 @@ function populateResultModal(){
 function showEnd(reason,giftDone){
   document.body.classList.remove('rain-on');   // マイナスレインの雨は、戦闘が終わったら止める
   closeStrayModals();
-  if(!giftDone && (reason==='hpzero'||reason==='deckout')){
+  if(!giftDone && (reason==='hpzero'||reason==='deckout'||reason==='giveup')){   // ギブアップも負けと同じ扱い（負けようがない体で進んだ時も、宇宙人に会えるように）
     if(alienEnc){ const a=alienEnc; gameEnded=true; victory=false; alienSurgery(a.id,()=>{ alienEnc=null; showEnd(a.reason,true); }); return; }   // 宇宙人との戦いに負けた
     if(alienAppear(reason)) return;
   }
