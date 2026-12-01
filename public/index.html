@@ -2002,7 +2002,7 @@ SKFN.nitou=m=>{ if(!skPay(m)) return; bulletLeft+=1; enemyFreeze+=1; skDone('�
 SKFN.mountain=m=>{ if(mountOn) return hint('すでに山のように構えています。',true); if(!skPay(m)) return; mountOn=true; skDone('⛰ 山のように！ このwaveの間、敵の妨害でスーパーコンボが減らない。'); };
 function forecastPlans(){   // 予測レーンに出ている、旗を狙う妨害の予定（autoForecastと同じ数え方）
   const out=[]; try{
-    const pend0=!!prevSnap&&flags.length>0&&flags.every(f=>f.closed), baseT=pend0?prevSnap.t:enemyTurn, nClk=Math.min(8,Math.max(0,enemyFreeze));
+    const pend0=atkPend(), baseT=pend0?prevSnap.t:enemyTurn, nClk=Math.min(8,Math.max(0,enemyFreeze));
     for(let k=1;k<=8-nClk;k++){
       const t=baseT+enemyOffs(k,pend0,baseT);
       const stepped=!hasAcc('glass')||(k===1?(pend0||t>enemyTurn):enemyOffs(k,pend0,baseT)>enemyOffs(k-1,pend0,baseT));
@@ -2639,7 +2639,7 @@ function tryRevive(){ if(phxReady()){ accStat.phx=(accStat.phx||0)+1; playerHp=M
 function buzzGate(d){ if(!(buzzTurns>0)||!(d>0)) return d; if(Math.random()<0.5){ hint('ブーン！ひらりと躱した！',true); return 0; } hint('ブーン…分身が外れた！',true); return Math.max(d,playerHp); }
 let playerHp=100, playerHpMax=100, enemyTurn=0, poisonPenalty=0, poisonPer=0, enemySched={}, lastFi=-1;
 const bashMulNow=()=>Math.max(DIS_PARAM.bashMulMin, hand.filter(c=>c&&c.kind==='troop').length*DIS_PARAM.bashPerCard);   // 斧：当たった時にダメージが何倍になるか（手札の数字カードの枚数×0.3。0枚なら0倍＝次の攻撃は0）
-function nextDisTurn(){ const pend0=!!prevSnap&&flags.length>0&&flags.every(f=>f.closed), base=pend0?prevSnap.t:enemyTurn; const ks=Object.keys(enemySched).map(Number).filter(t=>t>base&&isDisEv(enemySched[t])&&DIS_NAME[enemySched[t]]).sort((a,b)=>a-b); return ks[0]; }   // 次に来る妨害（攻撃力×2は含めない）の発動ターン
+function nextDisTurn(){ const pend0=atkPend(), base=pend0?prevSnap.t:enemyTurn; const ks=Object.keys(enemySched).map(Number).filter(t=>t>base&&isDisEv(enemySched[t])&&DIS_NAME[enemySched[t]]).sort((a,b)=>a-b); return ks[0]; }   // 次に来る妨害（攻撃力×2は含めない）の発動ターン
 let jamArmed=false, bashDmg=200, bashRateNow=0.7, bashHist=[200], bashRateHist=[0.7];   // bashHist＝斧のダメージの推移／bashRateHist＝斧の命中率の推移（新waveで戻る）   // jamArmed＝アサシンの行動封じ待機中／bashDmg＝バイキングの物理で殴るの次のダメージ（当たるたびに2倍）
 let bulletLeft=0;   // バレットタイムの残りターン（この間は時間が止まり、ターンも進まない）
 let enemyFreeze=0, enemyPoisonPer=0, hpBonus=0, specBonusK={}, specProg={}, specPlusBought=0;   // specBonusK＝ストアで買った「特殊技+1」（持ち技ごと）／specPlusBought＝買った回数（値段が上がる）
@@ -2992,7 +2992,7 @@ function quickMult(t,noRole){   // 12ターン以内：全部役あり×5／役�
 const hasNoRoleFlag=()=>flags.some(f=>f.closed&&!f.baseCombo);
 function allRolesDone(){ return flags.length>0 && flags.every(f=>f.closed && f.baseCombo); }
 function damageMult(){ return 1; }  // 役が揃っていなくてもHPの減りは増えない
-function currentEnemyAtk(){ return enemyAtkAt(enemyTurn); }
+function currentEnemyAtk(){ return enemyAtkAt(atkPend()?prevSnap.t:enemyTurn); }   // 一斉攻撃の直前は、敵が動く前の攻撃力を使う
 const MB_COL={red:'#ff6a5a',orange:'#ffa94d',yellow:'#ffd84a',green:'#6fdc7a',blue:'#6aa8ff',purple:'#c58bff'};
 function atkMultList(){   // 全体にかかる倍率（内訳と、常時表示で共通）
   const ms=[]; const add=(n,v)=>{ if(v!==1&&v!=null&&!isNaN(v)) ms.push([n,v]); };
@@ -3390,7 +3390,7 @@ function autoTargetIdx(pl){   // 予定の旗が埋まった・封鎖された�
 function autoForecast(){   // 旗ごとの「あとNターンで何のカードが置かれる」予定
   const out={}; try{
     if(gameEnded||inPrep) return out;
-    const pend0=!!prevSnap&&flags.length>0&&flags.every(f=>f.closed), baseT=pend0?prevSnap.t:enemyTurn, nClk=Math.min(8,Math.max(0,enemyFreeze));
+    const pend0=atkPend(), baseT=pend0?prevSnap.t:enemyTurn, nClk=Math.min(8,Math.max(0,enemyFreeze));
     for(let k=1;k<=8-nClk;k++){
       const t=baseT+enemyOffs(k,pend0,baseT);
       const stepped=!hasAcc('glass')||(k===1?(pend0||t>enemyTurn):enemyOffs(k,pend0,baseT)>enemyOffs(k-1,pend0,baseT));
@@ -4045,7 +4045,8 @@ function autoRefill(n){
 }
 
 /* ================= ACTIONS ================= */
-let prevSnap=null;
+let prevSnap=null, conscriptPend=false;
+function atkPend(){ return !!prevSnap&&flags.length>0&&(conscriptPend||flags.every(f=>f.closed)); }   // 一斉攻撃が「今のターンの敵の行動より前」に起きる状態（全部の旗が完成、または突撃）。表示や攻撃力は、敵が動く前の値を使う
 let parryFlag=null;   // パリイのきっかけになった旗（そのマークの色のスーパーコンボを増やす）
 let parryNow=false;   // パリイ：このターンに置いたカードで役が揃った。同じタイミングで来た敵の妨害わざをはじき返す
 function willYaku(f){ try{ if(!f||f.closed||f.negated||f.cards.length<3||flagMonster(f)) return false; const r=evaluate(f); return !!(r&&r.mult>1); }catch(e){ return false; } }
@@ -5698,11 +5699,12 @@ function useConscript(handIdx, sure){
   }
   busy=true;
   const used=hand.splice(handIdx,1)[0]; graveyard.push(used);
+  conscriptPend=true;   // 突撃：プレイヤーの攻撃のあとに敵が動く順番。攻撃が終わるまでは、敵が動く前の値を表示する
   advanceTurn(used);
   playSfx('place');
   render(); layoutHand(false);
   busy=false; hint('突撃！今の状態で攻撃する！',true);
-  checkWaveOutcome();
+  try{ checkWaveOutcome(); } finally { conscriptPend=false; }
 }
 function usePlead(handIdx){
   const left=Object.keys(enemySched).map(Number).filter(t=>t>enemyTurn);   // 攻撃力×2・狂暴化・妨害技、すべて一律で遅らせる（ターンと敵の攻撃力の上昇は普通に進む）
@@ -5881,7 +5883,7 @@ function enemyOffs(k,pend0,base){
   return pend0 ? (enemyTurn-base)+after(k-1) : after(k);
 }
 function eventsIn(pred,max){
-  const pend0=!!prevSnap && flags.length>0 && flags.every(f=>f.closed);
+  const pend0=atkPend();
   const base=pend0?prevSnap.t:enemyTurn, out=[];
   if(!hasAcc('glass')){ for(let k=1;k<=60&&out.length<max;k++){ const ev=enemySched[base+k]; if(ev&&pred(ev)) out.push({k,ev}); } return out; }
   for(let k=1;k<=100&&out.length<max;k++){
@@ -5926,7 +5928,7 @@ function updateEvCountdown(){
   }
   if(bg) bg.classList.toggle('glow', !!(near && specRemain('beg')>0 && !bg.disabled));
   if(gd){
-    const pend=!!prevSnap && flags.length>0 && flags.every(f=>f.closed);
+    const pend=atkPend();
     const closedN=flags.filter(f=>f.closed).length;
     const imminent=pend || (flags.length>0 && closedN>=flags.length-1);
     const eA=pend?enemyAtkAt(prevSnap.t):currentEnemyAtk();
@@ -6031,7 +6033,7 @@ function renderUpcoming(){
     if(nr) nr.innerHTML=activeDeck.slice(all?-20:-10).reverse().map(c=>`<div class="upcoming-chip">${upcomingChipLabel(c)}</div>`).join(''); }
   const row=document.getElementById('upcomingRow');
   let html='';
-  const pend0=!!prevSnap && flags.length>0 && flags.every(f=>f.closed);
+  const pend0=atkPend();
   const baseT=pend0?prevSnap.t:enemyTurn;
   const nClk=Math.min(8,Math.max(0,enemyFreeze));
   let html2='', anySp=false;
@@ -6160,7 +6162,7 @@ function renderBattle(){
   document.getElementById('playerHpMax').textContent=playerHpMax;
   { const hs=document.getElementById('playerHpStock'); if(hs){ hs.style.display=hpStock>0?'':'none'; hs.textContent='💖×'+hpStock; hs.title='体力ストック：HPが0になっても1つ消費して復活'; } }
   // 最後の旗を埋めた（=これから攻撃が確定する）局面では、実際の攻撃計算と同じ「直前の一手の時点」の値を表示する
-  const pend = !!prevSnap && flags.length>0 && flags.every(f=>f.closed);
+  const pend = atkPend();
   { let db=document.getElementById('disBadge'); const pb=document.getElementById('predBox');
     if(!db&&pb){ db=document.createElement('div'); db.id='disBadge'; db.style.cssText='grid-column:1/-1;font-size:11px;color:#e3c8ff;text-align:center;min-height:0;white-space:normal;'; pb.appendChild(db); }
     if(db){ const a=[]; if(disGuardOn()) a.push(`🛡コンボ−${dis.guardN}(あと${dis.guardUntil-enemyTurn})`); if(dis.halfNext) a.push('🛡次の攻撃3割減'); if(dis.halfColor&&enemyTurn<dis.halfUntil) a.push(`🎨${CNAME[dis.halfColor]}${dis.halfMul===0?'無効':'×½'}(あと${dis.halfUntil-enemyTurn})`); if(disDarkOn()) a.push(`🌑暗闇(あと${dis.darkUntil-turnCounter})`); if(nullOn()) a.push(`🚫軍師無効(あと${dis.nullUntil-turnCounter})`); if(poisonOn()) a.push(`🌧マイナスレイン:数字−1(あと${dis.poisonUntil-turnCounter})`); if(atkFx.rush) a.push('🐂突進:次の一斉攻撃 敵も自分も×2'); if(atkFx.oath) a.push('🌑闇の誓い:次の攻撃×'+SKP.oath); if(fireOn) a.push('🔥火炎放射:このwaveは赤の旗の攻撃力×'+SKP.fireMul); if(mountOn) a.push('⛰山のように:妨害でコンボが減らない'); if(bulletLeft>0&&CHARACTER&&CHARACTER.monSkill&&CHARACTER.monSkill.kind==='twohead') a.push('🐲次の'+bulletLeft+'回の行動はターンを使わない'); if(immortalReady) a.push('♾不死身:1回だけ生き返る'); if(provenOn()) a.push('🏆最強の証明:総攻撃力×2'); try{ accAtkParts(enemyTurn).forEach(p=>a.push(p[0]+':総攻撃力×'+(Math.round(p[1]*100)/100))); if(hasAcc('discard_glove')) a.push(`🧤手袋あと${Math.max(0,ACC_NEW.glove*accX()-gloveUsed)}回`); if(hasAcc('lantern')) a.push(lanternUsed?'🏮ランタン使用済み':'🏮ランタン待機中'); if(hasAcc('rod')) a.push('⚡避雷針:妨害は一番カードが少ない旗へ'); }catch(e){} db.textContent=a.join('  '); }
