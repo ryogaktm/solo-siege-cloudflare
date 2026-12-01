@@ -648,12 +648,21 @@ with sync_playwright() as p:
       o.back=reds[2].color==='red'; o.exchangedStay=gone.color!=='red'; o.otherKeep=x.color==='green'||x.color==='red'; o.redOn=GAME_COLORS.includes('red'); o.mapClean=!sealMap[gone.uid]; return o}""")
     check('封じの指輪：その色のカードがほかの色に変わり、外すと戻る（交換されたカード・別の効果で色が変わったカードは戻らない）',all(r.values()),r)
     r=ev("""()=>{ startAs(CHARACTERS[1]); document.querySelectorAll('.modal-bg').forEach(x=>x.style.display='none'); busy=false;
-      const mk=(c,v)=>({kind:'troop',color:c,value:v,uid:uid()}); flags.forEach(f=>{f.cards=[];f.closed=false}); score=0;
-      flags[0].cards=[mk('red',5),mk('blue',9),mk('green',3)]; closeCheck(0); const b0=flags[0].result.base; const o={};
-      flags[1].cards=[mk('red',9)]; renSync(); o.far=!flags[0].ren;
-      flags[1].cards=[mk('red',4)]; renSync(); o.near=!!flags[0].ren&&flags[0].result.base===Math.round(b0*1.5)&&score===flags[0].result.base;
-      flags[1].cards=[mk('red',3)]; renSync(); o.same=!!flags[0].ren;
-      flags[1].cards=[mk('red',7)]; renSync(); o.off=!flags[0].ren&&flags[0].result.base===b0; return o}""")
-    check('連撃：最後に置いたカードが、他の旗の最初のカードと同数か連番なら、その旗の攻撃力が1.5倍（外れると戻る）',all(r.values()),r)
+      const mk=(c,v)=>({kind:'troop',color:c,value:v,uid:uid()}), wl=()=>({kind:'wild',color:'blue',value:8,uid:uid(),inf:true});
+      const reset=()=>{ flags.forEach(f=>{f.cards=[];f.closed=false;f.ren=false;f.result=null}); score=0; };
+      const set=(i,cs)=>{ flags[i].cards=cs; closeCheck(i); };
+      const o={}; let b0;
+      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); b0=flags[0].result.base; set(1,[mk('red',9),mk('red',1),mk('red',2)]); renSync(); o.far=!flags[0].ren;
+      flags[1].cards[0].value=4; renSync(); o.near=!!flags[0].ren&&flags[0].result.base===Math.round(b0*1.5)&&score>=flags[0].result.base;   // 3と4：連番（完成後に数字が変わっても有効）
+      flags[1].cards[0].value=3; renSync(); o.same=!!flags[0].ren;
+      flags[1].cards[0].value=7; renSync(); o.off=!flags[0].ren&&flags[0].result.base===b0;
+      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[wl(),mk('red',1),mk('red',2)]); renSync(); o.wildFirst=!flags[0].ren;   // 最初がインフィニティ：成立しない
+      reset(); set(0,[mk('red',5),mk('blue',9),wl()]); set(1,[mk('red',9),mk('red',1),mk('red',2)]); renSync(); o.wildLast=!!flags[0].ren;   // 最後がインフィニティ：前の9として数える
+      reset(); set(0,[wl(),wl(),wl()]); set(1,[mk('red',8),mk('red',1),mk('red',2)]); renSync(); o.allWild=!flags[0].ren;
+      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(2,[mk('red',9),mk('red',1),mk('red',2)]); set(1,[mk('red',6),mk('red',1),mk('red',2)]); renSync();   // 完成順：旗0→旗2→旗1。旗0の最後3と旗2の最初9は不一致
+      o.order=!flags[0].ren;
+      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',4),mk('red',1),mk('red',6)]); set(2,[mk('red',2),mk('red',1),mk('red',2)]); set(3,[mk('red',7),mk('red',1),mk('red',2)]); renSync();   // 3→4(連撃)、6→2(途切れ)
+      o.chain=!!flags[0].ren&&!flags[1].ren&&!flags[2].ren; return o}""")
+    check('連撃：完成順に隣どうしで、最後の数字と次の旗の最初の数字が同数か連番なら1.5倍（途切れたら止まる・インフィニティの扱い・完成後の数字変更も有効）',all(r.values()),r)
     b.close()
 print('FAILED' if fails else 'ALL OK',len(fails)); sys.exit(1 if fails else 0)

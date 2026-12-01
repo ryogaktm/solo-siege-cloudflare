@@ -4140,19 +4140,29 @@ function refreshClosedFlags(){   // どのカード効果でも、完成した�
     dlog('flag_reeval',{flag:fi+1,from:old.name,to:nr.name,diff,gold:more});
   }); }catch(e){} finally{ refreshingFlags=false; }
 }
-/* 連撃：旗の最後に置いたカードの数字が、他の旗の最初に置いたカードの数字と同じか連番なら、その旗の攻撃力が1.5倍 */
+/* 連撃：役を完成させた順に旗へ 1・2・3・4 と番号が付く。n番目の旗の最後の数字が、n+1番目の旗の最初の数字と同数か連番なら、n番目の旗の攻撃力が1.5倍。
+   1番目からつながっているところまでが連撃で、途切れたらそこで止まる（1番目と4番目のように、番号が離れた旗どうしは関係ない）。
+   インフィニティ：旗の最初に出したら成立しない／最後に出したら、その前のカードの数字として数える／全部インフィニティなら数字なし */
 const REN_MUL=1.5;
-function renNum(c){ if(!c||c.voided) return null; if(c.kind==='troop'||(c.kind==='monster'&&c.sub==='number')){ const v=+c.value; return isNaN(v)?null:v; } try{ if(c.kind==='wild'||isWildCard(c)) return 8; }catch(e){} return null; }
-function renEligible(f,fi){
-  if(!f||!f.closed||!f.result||f.negated||!(f.result.base>0)||!f.cards.length) return false;
-  const last=renNum(f.cards[f.cards.length-1]); if(last==null) return false;
-  return flags.some((g,gi)=>{ if(gi===fi||!g.cards.length) return false; const first=renNum(g.cards[0]); return first!=null&&Math.abs(first-last)<=1; });
+const renIsWild=c=>{ try{ return c.kind==='wild'||isWildCard(c); }catch(e){ return false; } };
+function renNumOf(c){ if(!c||c.voided||c.kind!=='troop') return null; const v=+c.value; return isNaN(v)?null:v; }
+function renFirstNum(f){ const c=f.cards[0]; return renIsWild(c)?null:renNumOf(c); }
+function renLastNum(f){ for(let i=f.cards.length-1;i>=0;i--){ const c=f.cards[i]; if(renIsWild(c)) continue; return renNumOf(c); } return null; }
+function renWanted(){
+  const order=flags.filter(f=>f.closed&&f.result&&f.closeSeq!=null).sort((a,b)=>a.closeSeq-b.closeSeq), want=new Set();
+  for(let i=0;i<order.length-1;i++){
+    const a=renLastNum(order[i]), b=renFirstNum(order[i+1]);
+    if(a==null||b==null||Math.abs(a-b)>1) break;   // 途切れたら、そこで止まる
+    if(!order[i].negated&&order[i].result.base>0) want.add(order[i]);
+  }
+  return want;
 }
 function renSync(){
+  const want=renWanted();
   flags.forEach((f,fi)=>{
-    const want=renEligible(f,fi);
-    if(want&&!f.ren){ const nb=Math.round(f.result.base*REN_MUL); addScore(nb-f.result.base); f.result.base=nb; f.ren=true; setTimeout(()=>hint(`🔥 連撃！ 旗${fi+1}の攻撃力が${REN_MUL}倍（${nb}）`,true),150); try{ dlog('ren',{flag:fi+1,on:true,base:nb}); }catch(e){} }
-    else if(!want&&f.ren){ const nb=Math.round(f.result.base/REN_MUL); addScore(nb-f.result.base); f.result.base=nb; f.ren=false; try{ dlog('ren',{flag:fi+1,on:false,base:nb}); }catch(e){} }
+    const w=want.has(f);
+    if(w&&!f.ren){ const nb=Math.round(f.result.base*REN_MUL); addScore(nb-f.result.base); f.result.base=nb; f.ren=true; setTimeout(()=>hint(`🔥 連撃！ 旗${fi+1}の攻撃力が${REN_MUL}倍（${nb}）`,true),150); try{ dlog('ren',{flag:fi+1,on:true,base:nb}); }catch(e){} }
+    else if(!w&&f.ren){ const nb=Math.round(f.result.base/REN_MUL); addScore(nb-f.result.base); f.result.base=nb; f.ren=false; try{ dlog('ren',{flag:fi+1,on:false,base:nb}); }catch(e){} }
   });
 }
 function closeCheck(fi){
