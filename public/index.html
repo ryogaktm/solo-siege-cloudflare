@@ -1684,7 +1684,7 @@ const MON_SKILL={   // モンスターが自分のキャラになった時の特
   'ガンマン':{kind:'bullet',name:'バレットタイム',icon:'⏱',desc:'この先5ターンの間、時間が止まります。敵の動き（攻撃力の上昇や特殊攻撃）も、ターンも進みません。（使った時点ではターンは進みません。連続では使えません）'},
   'コボルト':{kind:'punch',dmg:100,slow:10,name:'殴る',icon:'👊',desc:'敵にすぐ100ダメージを与え、さらに10ターンの間、敵の攻撃力の上昇率を半分に抑えます。敵のHPが0になればそのままステージクリアです。'},
   'ミミズ':{name:'エサになる',icon:'🪱',get desc(){ return `特異体質：戦いが始まると体力が半分になる代わりに、特殊技の回数の上限が${MONSK.wormSpec}増え、特殊技のコスト（体力・スーパーコンボ・お金）が半分になります。（技ではなく、常に働きます）`; }},
-  'アリ':{name:'砂糖供給',icon:'🍬',desc:'毎ターン、最大体力が1割（10%）ずつ増えます。（増えた分だけ現在の体力も増える）'},
+  'アリ':{name:'砂糖供給',icon:'🍬',desc:'毎ターン、最大体力が1%ずつ増えます。（増えた分だけ現在の体力も増える）'},
   '毒キノコ':{name:'毒の胞子',icon:'🍄',desc:'数字カードを場に置くと、表示されているダメージを敵に与え、そのダメージが2倍になります（最初は1）。数字カード以外の行動をすると、次のダメージは半分になります。敵のHPが0になれば、そのまま倒せます。（敵が変わると1に戻ります）'},
   '野ネズミ':{kind:'eat',name:'悪食',icon:'🐭',desc:'手札のカードを1枚食べて、体力が50回復し、新しいカードを1枚引きます。（なんでも食べられます）'},
   '大グモ':{kind:'spider',name:'捕食',icon:'🕷',desc:'自分のHPが敵より多い時、敵のHPを0にします。'},
@@ -4080,7 +4080,7 @@ function advanceTurn(usedCard){
   if(!bt && enemyFreeze>0){ enemyFreeze--; stepped=false; }   // 反射の手鏡：封鎖を返された敵は動けない
   if(!bt && stoneLeft>0){ stoneLeft--; stepped=false; }   // メデューサ：石化（ターンは進むが、敵の攻撃力の上昇と妨害は止まる）
   if(!bt && possessOrig && turnCounter>=possessUntil) possessRevert();   // 憑依の時間切れ
-  if(!bt&&CHARACTER&&monIs('アリ')&&playerHp>0) { const g=Math.max(1,Math.round(playerHpMax/10)); hpBonus+=g; recalcHpMax(); }   /* アリ：毎ターン最大体力が1割ふえる（現在の体力も同じだけ）。最大体力のボーナスに積むので、栄養ドリンクやアクセサリーで再計算しても消えない */
+  if(!bt&&CHARACTER&&monIs('アリ')&&playerHp>0) { const g=Math.max(1,Math.round(playerHpMax/100)); hpBonus+=g; recalcHpMax(); }   /* アリ：毎ターン最大体力が1%ふえる（現在の体力も同じだけ）。最大体力のボーナスに積むので、栄養ドリンクやアクセサリーで再計算しても消えない */
   if(CHARACTER&&monIs('毒キノコ')){   // 毒の胞子：数字カードを置くと今のダメージを与えて2倍に。それ以外の行動だと、次のダメージが半分になる（最小1）
     if(usedCard&&usedCard.kind==='troop'){
       const md=mushDmg; mushDmg=Math.min(mushDmg*2,1e15);
