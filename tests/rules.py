@@ -647,5 +647,13 @@ with sync_playwright() as p:
       accEq=accEq.filter(a=>a!==777); unapplyAcc(A); syncSeal();
       o.back=reds[2].color==='red'; o.exchangedStay=gone.color!=='red'; o.otherKeep=x.color==='green'||x.color==='red'; o.redOn=GAME_COLORS.includes('red'); o.mapClean=!sealMap[gone.uid]; return o}""")
     check('封じの指輪：その色のカードがほかの色に変わり、外すと戻る（交換されたカード・別の効果で色が変わったカードは戻らない）',all(r.values()),r)
+    r=ev("""()=>{ startAs(CHARACTERS[1]); document.querySelectorAll('.modal-bg').forEach(x=>x.style.display='none'); busy=false;
+      const mk=(c,v)=>({kind:'troop',color:c,value:v,uid:uid()}); flags.forEach(f=>{f.cards=[];f.closed=false}); score=0;
+      flags[0].cards=[mk('red',5),mk('blue',9),mk('green',3)]; closeCheck(0); const b0=flags[0].result.base; const o={};
+      flags[1].cards=[mk('red',9)]; renSync(); o.far=!flags[0].ren;
+      flags[1].cards=[mk('red',4)]; renSync(); o.near=!!flags[0].ren&&flags[0].result.base===Math.round(b0*1.5)&&score===flags[0].result.base;
+      flags[1].cards=[mk('red',3)]; renSync(); o.same=!!flags[0].ren;
+      flags[1].cards=[mk('red',7)]; renSync(); o.off=!flags[0].ren&&flags[0].result.base===b0; return o}""")
+    check('連撃：最後に置いたカードが、他の旗の最初のカードと同数か連番なら、その旗の攻撃力が1.5倍（外れると戻る）',all(r.values()),r)
     b.close()
 print('FAILED' if fails else 'ALL OK',len(fails)); sys.exit(1 if fails else 0)
