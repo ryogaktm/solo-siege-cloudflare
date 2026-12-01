@@ -955,7 +955,7 @@
 
   .cardinfo{ width:100%; max-width:300px; text-align:center; }
   .reward-box{ width:100%; max-width:420px; max-height:96vh; overflow-y:auto; text-align:center; background:var(--panel); border:1px solid rgba(226,192,106,.3); border-radius:16px; padding:20px 16px; }
-  .frb-ren{ font-size:10px; font-weight:900; color:#ffb347; text-shadow:0 0 6px rgba(255,140,40,.7); line-height:1.1; }
+  .frb-ren{ font-size:11px; white-space:nowrap; font-weight:900; color:#ffb347; text-shadow:0 0 6px rgba(255,140,40,.7); line-height:1.1; }
   .prep-accview{ right:auto !important; left:8px; }
   .prep-deckview{ position:absolute; top:8px; right:8px; z-index:2; padding:4px 10px; font-size:11.5px; line-height:1.3; border-radius:999px; border:1px solid var(--gold-3); background:rgba(0,0,0,.4); color:var(--gold); cursor:pointer; }
   #prepModal .prep-head{ padding-top:16px; }
@@ -6387,8 +6387,7 @@ function render(){
         bigResult=`<div class="flag-result-big${(inCombo||hv)?' combo-boosted':''}">
           <div class="frb-total" style="font-size:${dvFs}px">${markIcon}${displayVal}${comboTag}</div>
           <div class="frb-name">${f.result.isMonster?f.result.name:markNums(f.cards)}</div>
-          <div class="frb-grade">×${f.result.mult}</div>
-          ${f.ren?'<div class="frb-ren">🔥連撃 ×1.5</div>':(f.renPre&&!f.closed?'<div class="frb-ren">🔥連撃？</div>':'')}
+          <div class="frb-grade">×${f.result.mult}${f.ren?' <span class="frb-ren">🔥連撃×1.5</span>':(f.renPre&&!f.closed?' <span class="frb-ren">🔥連撃？</span>':'')}</div>
         </div>`;
       }
     }
