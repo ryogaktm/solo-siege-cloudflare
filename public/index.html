@@ -8523,8 +8523,8 @@ function buildAccDefs(){
   [['tac','軍師','軍師のイヤリング','📜'],['weapon','武器','武器のブローチ','⚔️'],['armor','防具','防具のカフス','🛡️'],['num','数字','数字のチョーカー','🔢']].forEach(([k,jp,nm,ic])=>L.push({id:'add3_'+k,addKind:k,name:nm,icon:ic,desc:`好きな${jp}カード${k==='tac'?1:k==='num'?2:3}枚を山札に加える（装備中のみ。外すと消える）`}));
   // 軍師のイヤリングは1枚しか加えられない代わりに、同じものが3つ出る（取得条件はそれぞれ別）
   ['2','3'].forEach(n=>{ const b=L.find(x=>x.id==='add3_tac'); L.push(Object.assign({},b,{id:'add3_tac'+n})); });
-  L.push({id:'purple_out',sealColor:'purple',name:'紫封じのリング',icon:'🔮',desc:'装備中、紫のカードが全部、ほかの色（ランダム）に変わる。外すと元の色に戻る（山札の交換などで変わったカードは戻らない）'});
-  [['red','赤'],['yellow','黄'],['green','緑'],['blue','青']].forEach(([c,n])=>L.push({id:c+'_out',sealColor:c,name:`${n}封じのリング`,icon:'🔮',desc:`装備中、${n}のカードが全部、ほかの色（ランダム）に変わる。外すと元の色に戻る（山札の交換などで変わったカードは戻らない）`}));
+  L.push({id:'purple_out',sealColor:'purple',name:'紫封じのリング',icon:'🔮',desc:'装備中、紫のカードが全部、ほかの色（カードごとに決まった色）に変わる。外すと元の色に戻る（山札の交換などで変わったカードは戻らない）'});
+  [['red','赤'],['yellow','黄'],['green','緑'],['blue','青']].forEach(([c,n])=>L.push({id:c+'_out',sealColor:c,name:`${n}封じのリング`,icon:'🔮',desc:`装備中、${n}のカードが全部、ほかの色（カードごとに決まった色）に変わる。外すと元の色に戻る（山札の交換などで変わったカードは戻らない）`}));
   [
    ['almost_ring','あと一歩の指輪','💍','役のない旗でも、2枚が同じ色か同じ数字なら、攻撃力が1.2倍になる'],
    ['big_bracelet','大きい数字の腕輪','💪','3枚の合計が24以上の旗は、攻撃力が1.5倍になる'],
@@ -8963,6 +8963,7 @@ function unapplyAcc(o){
   }
   if(dRem.length) showAccDelta('山札から外れたカード', dRem, nm);
 }
+function sealPick(uid,want){ let h=0; for(const ch of String(uid)) h=(h*31+ch.charCodeAt(0))>>>0; return want[h%want.length]; }   // 封じられた色のカードが変わる先は、カードごとに固定（付け直しても同じ色になる）
 let sealMap={};   // 封じの指輪で色が変わったカード：uid → {from:元の色, to:変わった先の色}
 function syncSeal(){
   const want=activeColorList(), arrs=()=>[activeDeck,grandDeck,hand,graveyard,pendingRewardCards];
@@ -8978,7 +8979,7 @@ function syncSeal(){
       else if(want.includes(e.from)){ c.color=e.from; delete sealMap[c.uid]; return; }   // 指輪を外した：元の色に戻る
       else if(want.includes(e.to)) return;   // まだ封じられたまま、変わった先の色のまま
     }
-    if(!want.includes(c.color) && want.length){ const from=(sealMap[c.uid]&&sealMap[c.uid].from)||c.color, to=want[Math.floor(Math.random()*want.length)]; c.color=to; sealMap[c.uid]={from,to}; }   // 封じられた色のカードは、ほかの色（ランダム）に変わる
+    if(!want.includes(c.color) && want.length){ const from=(sealMap[c.uid]&&sealMap[c.uid].from)||c.color, to=sealPick(c.uid,want); c.color=to; sealMap[c.uid]={from,to}; }   // 封じられた色のカードは、ほかの色に変わる（カードごとに決まった色）
   }); });
   [typeof stomach!=='undefined'?stomach:[],pocket?[pocket]:[]].forEach(arr=>(arr||[]).forEach(c=>{ if(c) live.add(c.uid); }));
   Object.keys(sealMap).forEach(u=>{ if(!live.has(+u) && !live.has(u) && !flags.some(f=>f.cards.some(c=>c&&String(c.uid)===String(u)))) delete sealMap[u]; });   // 山札交換などでなくなったカードは、もう対象ではない
