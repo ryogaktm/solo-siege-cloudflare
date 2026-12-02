@@ -653,7 +653,7 @@ with sync_playwright() as p:
       const set=(i,cs)=>{ flags[i].cards=cs; closeCheck(i); };
       const o={}; let b0;
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',9),mk('red',1),mk('red',2)]); b0=flags[1].result.base; renSync(); o.far=!flags[1].ren&&!flags[0].ren;
-      flags[1].cards[0].value=4; renSync(); o.near=!!flags[1].ren&&!flags[0].ren&&flags[1].result.base===Math.round(b0*1.5)&&score>=flags[1].result.base;   // 3と4：連番。倍率は後から完成した旗（完成後に数字が変わっても有効）
+      flags[1].cards[0].value=4; renSync(); o.near=!!flags[1].ren&&!flags[0].ren&&flags[1].result.base===Math.round(b0*2)&&score>=flags[1].result.base;   // 3と4：連番。倍率は後から完成した旗（完成後に数字が変わっても有効）
       flags[1].cards[0].value=3; renSync(); o.same=!!flags[1].ren;
       flags[1].cards[0].value=7; renSync(); o.off=!flags[1].ren&&flags[1].result.base===b0;
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[wl(),mk('red',1),mk('red',2)]); renSync(); o.wildFirst=!flags[1].ren;
@@ -665,7 +665,9 @@ with sync_playwright() as p:
       o.chain=!flags[0].ren&&!!flags[1].ren&&!flags[2].ren&&!flags[3].ren;
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',4)]; flags[2].cards=[mk('red',8)]; renPreSync(); o.pre=!!flags[1].renPre&&!flags[2].renPre;
       flags[1].cards=[mk('red',4),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.okNoFail=!!flags[1].ren&&!flags[1].renFailed;
-      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',4)]; renPreSync(); flags[1].cards=[mk('red',9),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.fail=!flags[1].ren&&!!flags[1].renFailed; return o}""")
-    check('連撃：完成順に隣どうしで、最後の数字と次の旗の最初の数字が同数か連番なら1.5倍（途切れたら止まる・インフィニティの扱い・完成後の数字変更も有効）',all(r.values()),r)
+      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',4)]; renPreSync(); flags[1].cards=[mk('red',9),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.fail=!flags[1].ren&&!!flags[1].renFailed;
+      reset(); flags.forEach(f=>{f.renCounted=false}); accStat.ren=0; accStat.renChain=0; set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',4),mk('red',1),mk('red',6)]); set(2,[mk('red',6),mk('red',1),mk('red',2)]); renSync(); o.stat=accStat.ren===2&&accStat.renChain===3;
+      const c1=condDef('x_ren_1'), c3=condDef('x_renc_3'), cp=condDef('x_parry_1'); o.cond=!!c1&&!!c3&&!!cp&&c1.done()&&c3.done()&&condPool().some(x=>x.key==='x_ren_1')&&condPool().some(x=>x.key==='x_parry_1'); return o}""")
+    check('連撃：完成順に隣どうしで、最後の数字と次の旗の最初の数字が同数か連番なら2倍（途切れたら止まる・インフィニティの扱い・完成後の数字変更も有効）',all(r.values()),r)
     b.close()
 print('FAILED' if fails else 'ALL OK',len(fails)); sys.exit(1 if fails else 0)
