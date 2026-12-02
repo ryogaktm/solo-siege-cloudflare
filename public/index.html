@@ -204,6 +204,7 @@
   .stage{ position:relative; height:142px; flex:0 0 auto; margin:6px -16px 10px; border-radius:0; overflow:hidden; border:none; background:#10181a; box-shadow:none; }   /* 枠なし：画面の左右いっぱいまで広げて、背景とつなげる */
   .stage-bg{ position:absolute; inset:0; }
   /* 戦闘画面全体の背景：上は空、下は地面（地中）。ステージの絵はそのままに、画面いっぱいへ広げる */
+  .stage::before{ content:""; position:absolute; left:0; right:0; top:0; height:22px; z-index:1; pointer-events:none; background:linear-gradient(180deg,var(--sky0,transparent),transparent); }   /* ヘッダーとの境目をなじませる */
   #battleBg{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
   #bbSky,#bbGround{ position:absolute; left:0; right:0; overflow:hidden; }
   #bbSky svg,#bbGround svg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
@@ -390,7 +391,7 @@
   .fc.ev-dis b, .fc.ev-seal b, .fc.ev-poison b{ color:#3a1d66; text-shadow:0 0 1px rgba(0,0,0,.45); }
   .fc.ev-dis small, .fc.ev-seal small, .fc.ev-poison small{ color:#3a2a55; opacity:1; font-weight:700; }
   .fc.ev-dis small.fc-cd, .fc.ev-seal small.fc-cd, .fc.ev-poison small.fc-cd{ color:#a01238; font-weight:900; }
-  .fc.fc-empty{ background:transparent; border-color:rgba(255,255,255,.1); border-style:dashed; } .fc.fc-empty b{ color:var(--cream-2); opacity:.35; font-weight:400; }
+  .fc.fc-empty{ background:rgba(0,0,0,.3); border-color:rgba(255,255,255,.3); border-style:dashed; } .fc.fc-empty b{ color:var(--cream-2); opacity:.35; font-weight:400; }
   .fc small.fc-cd{ font-size:8px; color:#ffe9a8; opacity:.95; margin-top:1px; }
   .sp-label{ color:#d9b8ff; }
   .fc.now{ border-color:var(--gold); }
@@ -421,7 +422,7 @@
   .acc-txt{ flex:1; min-width:0; }
   .acc-desc{ font-size:11px; font-weight:500; color:var(--cream-2); opacity:.9; margin-top:2px; line-height:1.35; }
   .acc-strip{ display:flex; flex-direction:column; align-items:center; gap:8px; margin:0; cursor:pointer; flex:0 0 auto; }
-  .acc-strip .as{ flex:none; width:44px; height:44px; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px dashed rgba(226,192,106,.35); color:var(--cream-2); overflow:hidden; }
+  .acc-strip .as{ flex:none; width:44px; height:44px; display:flex; align-items:center; justify-content:center; border-radius:9px; border:1px dashed rgba(226,192,106,.65); background:rgba(0,0,0,.3); color:var(--cream-2); overflow:hidden; }
   .acc-strip .as.on{ border:1px solid rgba(226,192,106,.6); background:rgba(226,192,106,.1); color:var(--cream); }
   .acc-strip .as .ai{ flex:0 0 auto; width:28px; height:28px; display:flex; align-items:center; justify-content:center; font-size:22px; line-height:1; }
   .acc-strip .as .ai svg{ width:26px; height:26px; }
@@ -4411,7 +4412,7 @@ function groundBgSVG(idx,Wd,Hd,u){
   for(let i=0;i<Math.round(rows*W/26);i++){ const x=ri(W), y=ri(rows); R(x,y,1+ri(3),1,rnd()<.5?dk:mid,.55); }   /* つぶつぶ */
   for(let i=0;i<Math.round(rows/16);i++){ const x=4+ri(W-12), y=6+ri(rows-10), w=3+ri(4), h=2+ri(2); R(x,y,w,h,mixHex(c1,'#808080',.35),.7); R(x+1,y-1,w-2,1,mixHex(c1,'#808080',.35),.7); R(x+1,y,w-2,1,mixHex(c1,'#ffffff',.2),.5); R(x,y+h,w,1,dk,.6); }   /* 石 */
   if(d==='grass'||d==='forest'||d==='camp'){ for(let i=0;i<4;i++){ let x=4+ri(W-8), y=4+ri(10); const len=6+ri(10); for(let k=0;k<len;k++){ R(x,y,1,1,'#4a3018',.35); y++; if(rnd()<.3) x+=rnd()<.5?-1:1; } } }   /* 木の根 */
-  if(d==='grave'||d==='giants'||d==='castle'){ for(let i=0;i<Math.round(rows/22);i++){ const x=6+ri(W-18), y=8+ri(rows-14); R(x,y,8,1,'#e8e4d0',.5); R(x-1,y-1,2,3,'#e8e4d0',.5); R(x+7,y-1,2,3,'#e8e4d0',.5); } }   /* 骨 */
+  if(d==='grave'||d==='giants'||d==='castle'){ for(let i=0;i<Math.round(rows/22);i++){ const x=6+ri(W-18), y=8+ri(rows-14); R(x,y,8,1,'#e8e4d0',.28); R(x-1,y-1,2,3,'#e8e4d0',.28); R(x+7,y-1,2,3,'#e8e4d0',.28); } }   /* 骨 */
   if(d==='cave'||d==='demon'){ for(let i=0;i<Math.round(rows/14);i++){ const x=6+ri(W-14), y=8+ri(rows-14), c=d==='cave'?'#9a6ae0':'#e04060', h=3+ri(4); for(let r=0;r<h;r++){ const w=Math.max(1,Math.round(2*(r+1)/h)); R(x-w,y-h+r,w*2,1,c,.6); } } }   /* 水晶 */
   if(d==='volcano'||d==='hell'){ for(let i=0;i<Math.round(rows/10);i++){ let x=ri(W), y=4+ri(rows-10); const len=4+ri(8); for(let k=0;k<len;k++){ R(x,y,2,1,'#ff6a1a',.32); R(x,y,1,1,'#ffd060',.25); x+=rnd()<.5?-1:1; y++; } } }   /* 溶岩のすきま */
   if(d==='castle'){ for(let y=10;y<rows;y+=9){ for(let x=(y/9)%2?0:6;x<W;x+=12) R(x,y,11,1,dk,.35); } }   /* 石れんが */
@@ -4426,6 +4427,7 @@ function layoutBattleBg(){
     const vh=window.innerHeight, vw=window.innerWidth, idx=WAVES[stageIndex]?WAVES[stageIndex].tier:0, th=STAGE_THEMES[idx]||STAGE_THEMES[0];
     const horizon=Math.round(r.bottom-r.height*0.25), top=Math.round(r.top), u=vw/120;
     const sig=[idx,horizon,top,vw,vh].join('|'); if(sig===_bbSig) return; _bbSig=sig;
+    st.style.setProperty('--sky0',th.sky[0]);
     sky.style.cssText=`top:0;height:${horizon}px;background:linear-gradient(180deg,${th.sky[0]} 0,${th.sky[0]} ${top}px,${th.sky[1]} ${horizon}px)`;
     sky.innerHTML=skyDecoSVG(idx,vw,top,u).replace('<svg ','<svg style="height:'+top+'px" ');
     const gh=Math.max(0,vh-horizon);
