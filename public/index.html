@@ -203,6 +203,12 @@
   .wavebar .wave-main{ flex:1; min-width:0; }
   .stage{ position:relative; height:142px; flex:0 0 auto; margin:6px 0 10px; border-radius:10px; overflow:hidden; border:1px solid rgba(226,192,106,.4); background:#10181a; box-shadow:inset 0 0 12px rgba(0,0,0,.5); }
   .stage-bg{ position:absolute; inset:0; }
+  /* 戦闘画面全体の背景：上は空、下は地面（地中）。ステージの絵はそのままに、画面いっぱいへ広げる */
+  #battleBg{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  #bbSky,#bbGround{ position:absolute; left:0; right:0; overflow:hidden; }
+  #bbSky svg,#bbGround svg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #bbGround::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,.12) 0%,rgba(0,0,0,.34) 40%,rgba(0,0,0,.5) 100%); }   /* 文字やカードが見やすいよう、地面は暗めに */
+  .board-wrap{ background:rgba(0,0,0,.18); border-radius:12px; }
   .stage-bg svg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
   .fighter{ position:absolute; bottom:4px; width:50px; height:50px; z-index:2; }
   .fighter.pl{ left:calc(var(--cx,50%) - 54px); } .fighter.mo{ left:calc(var(--cx,50%) + 4px); }   /* 2体は隣同士で競り合い、優勢だと右（敵側）、劣勢だと左へ寄る */
@@ -694,9 +700,7 @@
   .nextbar .upcoming-chip:first-child{ opacity:1; border-color:rgba(255,220,120,.55); }
   .upcoming-chip .mini-mark{ width:13px; height:13px; }
   .board-wrap[data-bg]{ transition:background .35s, box-shadow .35s; border-radius:12px; }
-  .board-wrap[data-bg=win]{ background:radial-gradient(ellipse at center,rgba(60,190,110,.30),rgba(40,150,90,.14) 70%); box-shadow:inset 0 0 30px rgba(70,220,130,.25); }
-  .board-wrap[data-bg=lose]{ background:radial-gradient(ellipse at center,rgba(220,60,60,.30),rgba(170,40,40,.14) 70%); box-shadow:inset 0 0 30px rgba(255,80,80,.28); }
-  .board-wrap[data-bg=even]{ background:radial-gradient(ellipse at center,rgba(230,190,70,.22),rgba(200,160,50,.10) 70%); box-shadow:inset 0 0 26px rgba(240,200,80,.2); }   /* 戦闘力が敵より上＝緑／下＝赤／同じ＝黄 */
+  /* 盤面の色変え（勝てる=緑／負ける=赤／互角=黄）は、一旦無し */
   .board-wrap{ position:relative; flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; gap:10px; overflow:hidden; margin-bottom:12px; padding:0 2px; }
   .board-mid{ flex:1 1 0; min-width:0; overflow:hidden; align-self:stretch; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; }   /* 中央寄せだと、高さが足りない時に上の攻撃力表示が見切れる。上から並べて、足りない分は下側に逃がす */
   .rail{ flex:0 0 48px; width:48px; align-self:stretch; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:6px 0; }
@@ -1196,6 +1200,7 @@
   </div>
   <div class="char-foot" id="charFoot" style="display:none"><button class="btn ghost" id="charCancel">キャンセル</button><button class="btn ghost" id="charFuse" style="display:none"></button><button class="btn primary" id="charDecide">この身体で戦う</button></div>
 </div>
+<div id="battleBg" aria-hidden="true"><div id="bbSky"></div><div id="bbGround"></div></div>
 <div class="app" id="appRoot" style="display:none;">
   <div class="topbar">
     <div class="char-badge-wrap"><div class="char-badge">
@@ -4385,7 +4390,51 @@ function refreshStage(){
   { const mo=document.getElementById('fighterMo'), pl=document.getElementById('fighterPl');   // 倒れた絵が残って消えたままにならないように：生きているのに「倒れ」の印が付いていたら外す
     if(mo&&mo.classList.contains('ko')&&bossHp>0&&!waveAdvancing) mo.classList.remove('ko');
     if(pl&&pl.classList.contains('ko')&&playerHp>0) pl.classList.remove('ko'); }
+  layoutBattleBg();
 }
+
+/* 戦闘画面全体の背景（空＋地面）。ステージの絵の地平線を境に、上へ空・下へ地面を画面いっぱいに広げる */
+function skyDecoSVG(idx,Wd,Hd,u){
+  const th=STAGE_THEMES[idx]||STAGE_THEMES[0], rows=Math.max(1,Math.ceil(Hd/u)), W=120; let s=500+idx*31;
+  const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; };
+  let out=''; const R=(x,y,w,h,f,o)=>{ out+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${o?` opacity="${o}"`:''}/>`; };
+  const lum=h=>{ const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)); return (v[0]+v[1]+v[2])/765; };
+  if(lum(th.sky[0])<0.3){ for(let i=0;i<Math.round(rows*W/55);i++) R(Math.floor(rnd()*W),Math.floor(rnd()*rows),1,1,'#e8ecff',.5+rnd()*.4); }
+  else { for(let i=0;i<3;i++){ const x=Math.floor(rnd()*(W-16)), y=Math.floor(rnd()*Math.max(1,rows-3)); R(x,y,12,2,'#fff',.7); R(x+2,y-1,8,1,'#fff',.7); R(x+4,y+2,6,1,'#fff',.5); } }
+  return `<svg viewBox="0 0 ${W} ${rows}" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges">${out}</svg>`;
+}
+function groundBgSVG(idx,Wd,Hd,u){
+  const th=STAGE_THEMES[idx]||STAGE_THEMES[0], W=120, rows=Math.max(8,Math.ceil(Hd/u)); let s=2000+idx*53;
+  const rnd=()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }, ri=n=>Math.floor(rnd()*n);
+  let out=''; const R=(x,y,w,h,f,o)=>{ out+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${o?` opacity="${o}"`:''}/>`; };
+  const c0=th.g[0], c1=th.g[1], dk=mixHex(c1,'#000000',.4), lt=mixHex(c0,'#ffffff',.16), mid=mixHex(c0,c1,.5), d=th.deco;
+  for(let y=8+ri(6);y<rows;y+=20+ri(16)){ const h=2+ri(3); let x=0; while(x<W){ const w=8+ri(22); R(x,y+Math.round(Math.sin(x/9+y)*1.5),Math.min(w,W-x),h,rnd()<.5?dk:lt,.3); x+=w; } }   /* 地層 */
+  for(let i=0;i<Math.round(rows*W/26);i++){ const x=ri(W), y=ri(rows); R(x,y,1+ri(3),1,rnd()<.5?dk:mid,.55); }   /* つぶつぶ */
+  for(let i=0;i<Math.round(rows/16);i++){ const x=4+ri(W-12), y=6+ri(rows-10), w=3+ri(4), h=2+ri(2); R(x,y,w,h,mixHex(c1,'#808080',.35),.7); R(x+1,y-1,w-2,1,mixHex(c1,'#808080',.35),.7); R(x+1,y,w-2,1,mixHex(c1,'#ffffff',.2),.5); R(x,y+h,w,1,dk,.6); }   /* 石 */
+  if(d==='grass'||d==='forest'||d==='camp'){ for(let i=0;i<4;i++){ let x=4+ri(W-8), y=4+ri(10); const len=6+ri(10); for(let k=0;k<len;k++){ R(x,y,1,1,'#4a3018',.35); y++; if(rnd()<.3) x+=rnd()<.5?-1:1; } } }   /* 木の根 */
+  if(d==='grave'||d==='giants'||d==='castle'){ for(let i=0;i<Math.round(rows/22);i++){ const x=6+ri(W-18), y=8+ri(rows-14); R(x,y,8,1,'#e8e4d0',.5); R(x-1,y-1,2,3,'#e8e4d0',.5); R(x+7,y-1,2,3,'#e8e4d0',.5); } }   /* 骨 */
+  if(d==='cave'||d==='demon'){ for(let i=0;i<Math.round(rows/14);i++){ const x=6+ri(W-14), y=8+ri(rows-14), c=d==='cave'?'#9a6ae0':'#e04060', h=3+ri(4); for(let r=0;r<h;r++){ const w=Math.max(1,Math.round(2*(r+1)/h)); R(x-w,y-h+r,w*2,1,c,.6); } } }   /* 水晶 */
+  if(d==='volcano'||d==='hell'){ for(let i=0;i<Math.round(rows/10);i++){ let x=ri(W), y=4+ri(rows-10); const len=4+ri(8); for(let k=0;k<len;k++){ R(x,y,2,1,'#ff6a1a',.65); R(x,y,1,1,'#ffd060',.55); x+=rnd()<.5?-1:1; y++; } } }   /* 溶岩のすきま */
+  if(d==='castle'){ for(let y=10;y<rows;y+=9){ for(let x=(y/9)%2?0:6;x<W;x+=12) R(x,y,11,1,dk,.35); } }   /* 石れんが */
+  return `<svg viewBox="0 0 ${W} ${rows}" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges">${out}</svg>`;
+}
+let _bbSig='';
+function layoutBattleBg(){
+  try{
+    const st=document.getElementById('stage'), sky=document.getElementById('bbSky'), gr=document.getElementById('bbGround'), app=document.getElementById('appRoot');
+    if(!st||!sky||!gr||!app||app.style.display==='none') return;
+    const r=st.getBoundingClientRect(); if(!r.height||!r.width) return;
+    const vh=window.innerHeight, vw=window.innerWidth, idx=WAVES[stageIndex]?WAVES[stageIndex].tier:0, th=STAGE_THEMES[idx]||STAGE_THEMES[0];
+    const horizon=Math.round(r.bottom-r.height*0.25), top=Math.round(r.top), u=vw/120;
+    const sig=[idx,horizon,top,vw,vh].join('|'); if(sig===_bbSig) return; _bbSig=sig;
+    sky.style.cssText=`top:0;height:${horizon}px;background:linear-gradient(180deg,${th.sky[0]} 0,${th.sky[0]} ${top}px,${th.sky[1]} ${horizon}px)`;
+    sky.innerHTML=skyDecoSVG(idx,vw,top,u).replace('<svg ','<svg style="height:'+top+'px" ');
+    const gh=Math.max(0,vh-horizon);
+    gr.style.cssText=`top:${horizon}px;height:${gh}px;background:linear-gradient(180deg,${th.g[0]} 0,${th.g[0]} ${Math.round(u*4)}px,${th.g[1]} ${Math.round(u*4)}px,${th.g[1]} 10%,${mixHex(th.g[1],'#2a1c12',.55)} 45%,${mixHex(th.g[1],'#120c08',.7)} 100%)`;
+    gr.innerHTML=groundBgSVG(idx,vw,gh,u);
+  }catch(e){}
+}
+try{ window.addEventListener('resize',()=>{ _bbSig=''; layoutBattleBg(); }); if(window.ResizeObserver){ const st=document.getElementById('stage'); if(st) new ResizeObserver(()=>layoutBattleBg()).observe(st); } }catch(e){}
 function fighterEl(who){ return document.getElementById(who==='player'?'fighterPl':'fighterMo'); }
 function stageDmgPop(who, text, cls){
   const st=document.getElementById('stage'), f=fighterEl(who); if(!st||!f) return;
