@@ -201,14 +201,13 @@
   .char-badge-wrap{ display:flex; align-items:center; gap:8px; flex:1 1 0; min-width:0; }
   .wavebar{ display:flex; align-items:center; gap:8px; }
   .wavebar .wave-main{ flex:1; min-width:0; }
-  .stage{ position:relative; height:142px; flex:0 0 auto; margin:6px 0 10px; border-radius:10px; overflow:hidden; border:1px solid rgba(226,192,106,.4); background:#10181a; box-shadow:inset 0 0 12px rgba(0,0,0,.5); }
+  .stage{ position:relative; height:142px; flex:0 0 auto; margin:6px -16px 10px; border-radius:0; overflow:hidden; border:none; background:#10181a; box-shadow:none; }   /* 枠なし：画面の左右いっぱいまで広げて、背景とつなげる */
   .stage-bg{ position:absolute; inset:0; }
   /* 戦闘画面全体の背景：上は空、下は地面（地中）。ステージの絵はそのままに、画面いっぱいへ広げる */
   #battleBg{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
   #bbSky,#bbGround{ position:absolute; left:0; right:0; overflow:hidden; }
   #bbSky svg,#bbGround svg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
-  #bbGround::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,.12) 0%,rgba(0,0,0,.34) 40%,rgba(0,0,0,.5) 100%); }   /* 文字やカードが見やすいよう、地面は暗めに */
-  .board-wrap{ background:rgba(0,0,0,.18); border-radius:12px; }
+  #bbGround::after{ content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0) 7%,rgba(0,0,0,.34) 40%,rgba(0,0,0,.5) 100%); }   /* 文字やカードが見やすいよう、地面は暗めに */
   .stage-bg svg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
   .fighter{ position:absolute; bottom:4px; width:50px; height:50px; z-index:2; }
   .fighter.pl{ left:calc(var(--cx,50%) - 54px); } .fighter.mo{ left:calc(var(--cx,50%) + 4px); }   /* 2体は隣同士で競り合い、優勢だと右（敵側）、劣勢だと左へ寄る */
@@ -343,7 +342,7 @@
   .pm-pos{ color:#8ff0c4; } .pm-neg{ color:#ff9a8a; } .pm-zero{ color:var(--cream-2); }
   .range-line{ grid-column:2; text-align:center; font-size:16px; font-weight:900; color:#ffe9a8; line-height:1.15; white-space:nowrap; text-shadow:0 1px 3px #000; }
   .pred-box{ flex:0 0 auto; min-height:40px; align-self:stretch; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; column-gap:8px; padding:2px 4px 8px; }
-  .st-row{ position:absolute; left:0; right:0; z-index:3; display:flex; gap:10px; padding:0 12px; pointer-events:none; }
+  .st-row{ position:absolute; left:0; right:0; z-index:3; display:flex; gap:10px; padding:0 28px; pointer-events:none; }
   .st-hp{ top:10px; }
   .st-atk{ top:44px; }
 
@@ -353,7 +352,7 @@
   .dis-chip.none{ opacity:.6; }
   /* 縦が足りない画面（アプリ内ビューアなど）では、上の部分を詰めて盤面に高さを回す */
   .app.compact{ padding-top:calc(2px + var(--st)); }
-  .app.compact .stage{ height:118px; margin:2px 0 6px; }
+  .app.compact .stage{ height:118px; margin:2px -16px 6px; }
   .app.compact .st-hp{ top:6px; } .app.compact .st-atk{ top:36px; }
   .app.compact .wavebar{ margin-bottom:6px; }
   .app.compact .upcoming-wrap{ margin-bottom:6px; gap:3px; }
@@ -361,7 +360,7 @@
   .app.tight .upcoming-label{ display:none !important; }   /* 盤面が狭い時：ラベルを消し、予測の段を細くして旗の高さを確保 */
   .app.tight .upcoming-wrap{ margin-bottom:3px; gap:2px; }
   .app.tight .fc{ padding:2px 2px; } .app.tight .fc b{ font-size:11px; } .app.tight .fc small{ font-size:7.5px; } .app.tight .fc:has(> small.fc-sw){ flex-direction:row; gap:1px; } .app.tight .fc small.fc-sw{ display:inline; font-size:9px; }
-  .app.tight .stage{ height:104px; margin:2px 0 4px; }
+  .app.tight .stage{ height:104px; margin:2px -16px 4px; }
   .app.tight .st-hp{ top:4px; } .app.tight .st-atk{ top:28px; }
   .st-side{ flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:5px; }
   .st-hp .st-side{ background:rgba(0,0,0,.5); border-radius:10px; padding:5px 10px; }
@@ -4414,7 +4413,7 @@ function groundBgSVG(idx,Wd,Hd,u){
   if(d==='grass'||d==='forest'||d==='camp'){ for(let i=0;i<4;i++){ let x=4+ri(W-8), y=4+ri(10); const len=6+ri(10); for(let k=0;k<len;k++){ R(x,y,1,1,'#4a3018',.35); y++; if(rnd()<.3) x+=rnd()<.5?-1:1; } } }   /* 木の根 */
   if(d==='grave'||d==='giants'||d==='castle'){ for(let i=0;i<Math.round(rows/22);i++){ const x=6+ri(W-18), y=8+ri(rows-14); R(x,y,8,1,'#e8e4d0',.5); R(x-1,y-1,2,3,'#e8e4d0',.5); R(x+7,y-1,2,3,'#e8e4d0',.5); } }   /* 骨 */
   if(d==='cave'||d==='demon'){ for(let i=0;i<Math.round(rows/14);i++){ const x=6+ri(W-14), y=8+ri(rows-14), c=d==='cave'?'#9a6ae0':'#e04060', h=3+ri(4); for(let r=0;r<h;r++){ const w=Math.max(1,Math.round(2*(r+1)/h)); R(x-w,y-h+r,w*2,1,c,.6); } } }   /* 水晶 */
-  if(d==='volcano'||d==='hell'){ for(let i=0;i<Math.round(rows/10);i++){ let x=ri(W), y=4+ri(rows-10); const len=4+ri(8); for(let k=0;k<len;k++){ R(x,y,2,1,'#ff6a1a',.65); R(x,y,1,1,'#ffd060',.55); x+=rnd()<.5?-1:1; y++; } } }   /* 溶岩のすきま */
+  if(d==='volcano'||d==='hell'){ for(let i=0;i<Math.round(rows/10);i++){ let x=ri(W), y=4+ri(rows-10); const len=4+ri(8); for(let k=0;k<len;k++){ R(x,y,2,1,'#ff6a1a',.32); R(x,y,1,1,'#ffd060',.25); x+=rnd()<.5?-1:1; y++; } } }   /* 溶岩のすきま */
   if(d==='castle'){ for(let y=10;y<rows;y+=9){ for(let x=(y/9)%2?0:6;x<W;x+=12) R(x,y,11,1,dk,.35); } }   /* 石れんが */
   return `<svg viewBox="0 0 ${W} ${rows}" preserveAspectRatio="xMidYMin slice" shape-rendering="crispEdges">${out}</svg>`;
 }
