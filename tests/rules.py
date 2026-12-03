@@ -665,9 +665,15 @@ with sync_playwright() as p:
       o.chain=!flags[0].ren&&!!flags[1].ren&&!flags[2].ren&&!flags[3].ren;
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',4)]; flags[2].cards=[mk('red',8)]; renPreSync(); o.pre=!!flags[1].renPre&&!flags[2].renPre;
       flags[1].cards=[mk('red',4),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.okNoFail=!!flags[1].ren&&!flags[1].renFailed;
-      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',4)]; renPreSync(); flags[1].cards=[mk('red',9),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.fail=!flags[1].ren&&!!flags[1].renFailed;
+      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',4)]; renPreSync(); flags[1].cards=[mk('red',9),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.fail=!flags[1].ren&&flags[1].renSt==='fail';
       reset(); flags.forEach(f=>{f.renCounted=false}); accStat.ren=0; accStat.renChain=0; set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',4),mk('red',1),mk('red',6)]); set(2,[mk('red',6),mk('red',1),mk('red',2)]); renSync(); o.stat=accStat.ren===2&&accStat.renChain===3;
-      const c1=condDef('x_ren_1'), c3=condDef('x_renc_3'), cp=condDef('x_parry_1'); o.cond=!!c1&&!!c3&&!!cp&&c1.done()&&c3.done()&&condPool().some(x=>x.key==='x_ren_1')&&condPool().some(x=>x.key==='x_parry_1'); return o}""")
+      const c1=condDef('x_ren_1'), c3=condDef('x_renc_3'), cp=condDef('x_parry_1'); o.cond=!!c1&&!!c3&&!!cp&&c1.done()&&c3.done()&&condPool().some(x=>x.key==='x_ren_1')&&condPool().some(x=>x.key==='x_parry_1');
+      reset(); flags.forEach(f=>{f.renSt=undefined;f.renPre=false}); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); renSync(); o.stStart=flags[0].renSt==='start'&&renNextText()==='2・3・4';
+      set(1,[mk('red',4),mk('red',1),mk('red',6)]); renSync(); o.stOk=flags[1].renSt==='ok';
+      set(2,[mk('red',9),mk('red',1),mk('red',2)]); renSync(); o.stFail=flags[2].renSt==='fail'&&renNextText()==='';
+      set(3,[mk('red',7),mk('red',1),mk('red',2)]); renSync(); o.stDead=flags[3].renSt==='dead';
+      flags[2].cards[0].value=7; renSync(); o.stRevive=flags[2].renSt==='ok'&&!!flags[2].ren;   // 昇格などで後から数字が変わってつながった
+      reset(); flags.forEach(f=>{f.renSt=undefined;f.renPre=false}); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',8)]; renPreSync(); o.prePromote0=!flags[1].renPre; flags[1].cards[0].value=4; renPreSync(); o.prePromote1=!!flags[1].renPre; return o}""")
     check('連撃：完成順に隣どうしで、最後の数字と次の旗の最初の数字が同数か連番なら2倍（途切れたら止まる・インフィニティの扱い・完成後の数字変更も有効）',all(r.values()),r)
     b.close()
 print('FAILED' if fails else 'ALL OK',len(fails)); sys.exit(1 if fails else 0)

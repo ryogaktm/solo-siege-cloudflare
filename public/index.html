@@ -4175,7 +4175,7 @@ function renPreSync(){   // つながるカードを置いた瞬間の予告（�
     let ok=false;
     if(tail&&f.cards.length>=1){ const a=renLastNum(tail), b=renFirstNum(f); ok=a!=null&&b!=null&&Math.abs(a-b)<=1; }
     if(ok&&!f.renPre){ f.renPre=true; try{ bigFx('🔥','連撃！',`旗${fi+1}：この旗の役が揃うと攻撃力×${REN_MUL}`); playSfx('combo'); }catch(e){} try{ dlog('ren_pre',{flag:fi+1}); }catch(e){} }
-    else if(!ok&&f.renPre){ f.renPre=false; }
+    else if(!ok&&f.renPre){ f.renPre=false; if(!f.closed&&f.cards.length){ try{ hint(`💨 旗${fi+1}の連撃チャンスが消えた`,true); }catch(e){} } }
   });
 }
 function renChainLen(){   // 連撃でつながっている旗の数（1番目から途切れるまで）
@@ -4183,15 +4183,31 @@ function renChainLen(){   // 連撃でつながっている旗の数（1番目�
   for(let i=0;i<order.length-1;i++){ const a=renLastNum(order[i]), b=renFirstNum(order[i+1]); if(a==null||b==null||Math.abs(a-b)>1) break; n++; }
   return n;
 }
+function renStates(){   // 完成順に、各旗の連撃の状態：start（1番目）／ok（つながった）／fail（ここで途切れた）／dead（途切れたあと）
+  const order=flags.filter(f=>f.closed&&f.result&&f.closeSeq!=null).sort((a,b)=>a.closeSeq-b.closeSeq), st=new Map(); let alive=true;
+  order.forEach((f,i)=>{ if(i===0){ st.set(f,'start'); return; } if(!alive){ st.set(f,'dead'); return; }
+    const a=renLastNum(order[i-1]), b=renFirstNum(f); if(a!=null&&b!=null&&Math.abs(a-b)<=1) st.set(f,'ok'); else { st.set(f,'fail'); alive=false; } });
+  return {order,st,alive};
+}
+function renNextText(){   // 次の旗の最初が何ならつながるか（チャンスが続いているときだけ）
+  const t=renTail(); if(!t||!flags.some(g=>!g.closed)) return ''; const a=renLastNum(t); if(a==null) return '';
+  return `${a-1}・${a}・${a+1}`;
+}
 function renSync(){
   const want=renWanted();
   try{ const L=renChainLen(); if(L>=2&&L>(accStat.renChain||0)) accStat.renChain=L; }catch(e){}
   flags.forEach((f,fi)=>{
     const w=want.has(f);
-    if(w&&!f.ren){ f.renFailed=false; if(!f.renCounted){ f.renCounted=true; try{ accStat.ren=(accStat.ren||0)+1; }catch(e){} } const nb=Math.round(f.result.base*REN_MUL); addScore(nb-f.result.base); f.result.base=nb; f.ren=true; setTimeout(()=>hint(`🔥 連撃！ 旗${fi+1}の攻撃力が${REN_MUL}倍（${nb}）`,true),150); try{ dlog('ren',{flag:fi+1,on:true,base:nb}); }catch(e){} }
-    else if(!w&&!f.ren&&f.renPre&&f.closed&&!f.renFailed){ f.renFailed=true; try{ bigFx('💨','連撃失敗…',`旗${fi+1}：つながらなかった`); hint(`💨 連撃失敗… 旗${fi+1}は連撃にならなかった`,true); dlog('ren_fail',{flag:fi+1}); }catch(e){} }   /* 予告が出たのに、完成した旗が連撃にならなかった */
-    else if(!w&&f.ren){ const nb=Math.round(f.result.base/REN_MUL); addScore(nb-f.result.base); f.result.base=nb; f.ren=false; try{ dlog('ren',{flag:fi+1,on:false,base:nb}); }catch(e){} }
+    if(w&&!f.ren){ f.renFailed=false; if(!f.renCounted){ f.renCounted=true; try{ accStat.ren=(accStat.ren||0)+1; }catch(e){} } const nb=Math.round(f.result.base*REN_MUL); addScore(nb-f.result.base); f.result.base=nb; f.ren=true; setTimeout(()=>{ try{ const nx=renNextText(); bigFx('🔥','連撃成功！',`旗${fi+1}の攻撃力が${REN_MUL}倍（${nb}）`+(nx?`　次の旗は最初が ${nx} ならつながる`:'')); playSfx('combo'); }catch(e){} },150); try{ dlog('ren',{flag:fi+1,on:true,base:nb}); }catch(e){} }
+    else if(!w&&f.ren){ const nb=Math.round(f.result.base/REN_MUL); addScore(nb-f.result.base); f.result.base=nb; f.ren=false; setTimeout(()=>{ try{ bigFx('💨','連撃失敗…',`旗${fi+1}：数字が変わって、つながらなくなった`); }catch(e){} },150); try{ dlog('ren',{flag:fi+1,on:false,base:nb}); }catch(e){} }
   });
+  try{   // 連撃の状態が変わった旗に、チャンス・失敗を出す（成功は上で出す）
+    const {order,st}=renStates();
+    order.forEach(f=>{ const sv=st.get(f), prev=f.renSt, fi=flags.indexOf(f); if(prev===sv) return; f.renSt=sv;
+      if(sv==='start'&&prev===undefined){ const a=renLastNum(f), nx=renNextText(); if(a!=null&&nx){ bigFx('🔥','連撃チャンス！',`次の旗の最初を ${nx} にすると、その旗が攻撃力${REN_MUL}倍`); try{ dlog('ren_chance',{flag:fi+1,next:nx}); }catch(e){} } }
+      else if(sv==='fail'&&prev!=='dead'){ const a=renLastNum(order[order.indexOf(f)-1]), b=renFirstNum(f); bigFx('💨','連撃失敗…',`旗${fi+1}：前の旗の最後（${a==null?'なし':a}）と最初（${b==null?'なし':b}）がつながらなかった`); try{ dlog('ren_fail',{flag:fi+1}); }catch(e){} }
+    });
+  }catch(e){}
 }
 function closeCheck(fi){
   const f=flags[fi];
@@ -6444,7 +6460,7 @@ function render(){
         bigResult=`<div class="flag-result-big${(inCombo||hv)?' combo-boosted':''}">
           <div class="frb-total" style="font-size:${dvFs}px">${markIcon}${displayVal}${comboTag}</div>
           <div class="frb-name">${f.result.isMonster?f.result.name:markNums(f.cards)}</div>
-          <div class="frb-grade">×${f.result.mult}${f.ren?' <span class="frb-ren">🔥連撃×'+REN_MUL+'</span>':(f.renPre&&!f.closed?' <span class="frb-ren">🔥連撃？</span>':'')}</div>
+          <div class="frb-grade">×${f.result.mult}${f.ren?' <span class="frb-ren">🔥連撃×'+REN_MUL+'</span>':(f.renPre&&!f.closed?' <span class="frb-ren">🔥連撃？</span>':'')}${(f.closed&&f===renTail()&&renNextText())?' <span class="frb-ren" style="opacity:.8">次:'+renNextText().replace(/^(\d+)・\d+・(\d+)$/,'$1〜$2')+'</span>':''}</div>
         </div>`;
       }
     }
