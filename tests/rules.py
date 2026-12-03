@@ -673,7 +673,12 @@ with sync_playwright() as p:
       set(2,[mk('red',9),mk('red',1),mk('red',2)]); renSync(); o.stFail=flags[2].renSt==='fail'&&renNextText()==='';
       set(3,[mk('red',7),mk('red',1),mk('red',2)]); renSync(); o.stDead=flags[3].renSt==='dead';
       flags[2].cards[0].value=7; renSync(); o.stRevive=flags[2].renSt==='ok'&&!!flags[2].ren;   // 昇格などで後から数字が変わってつながった
-      reset(); flags.forEach(f=>{f.renSt=undefined;f.renPre=false}); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',8)]; renPreSync(); o.prePromote0=!flags[1].renPre; flags[1].cards[0].value=4; renPreSync(); o.prePromote1=!!flags[1].renPre; return o}""")
+      reset(); flags.forEach(f=>{f.renSt=undefined;f.renPre=false}); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',8)]; renPreSync(); o.prePromote0=!flags[1].renPre; flags[1].cards[0].value=4; renPreSync(); o.prePromote1=!!flags[1].renPre;
+      reset(); flags.forEach(f=>{f.renSt=undefined;f.renPre=false;f.ren=false}); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',9),mk('red',1),mk('red',2)]); set(2,[mk('red',3),mk('red',1),mk('red',2)]); renSync();
+      o.w0=flags[1].renSt==='fail'&&flags[2].renSt==='dead'&&!flags[2].ren;
+      score-=flags[1].result.base; flags[1].cards=[]; flags[1].closed=false; flags[1].result=null; renSync();   // 2番目の旗を全滅で消す → 3番目の旗が2番目になる
+      o.w1=!!flags[2].ren&&flags[2].renSt==='ok'&&flags[1].renSt===undefined;
+      render(); updateComboLiveLines(); o.badge=document.querySelectorAll('.ord-badge').length===2&&document.querySelectorAll('.combo-live-beam.ren').length===1; return o}""")
     check('連撃：完成順に隣どうしで、最後の数字と次の旗の最初の数字が同数か連番なら2倍（途切れたら止まる・インフィニティの扱い・完成後の数字変更も有効）',all(r.values()),r)
     b.close()
 print('FAILED' if fails else 'ALL OK',len(fails)); sys.exit(1 if fails else 0)

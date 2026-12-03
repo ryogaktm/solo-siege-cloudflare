@@ -825,6 +825,14 @@
   .flag.link-2{ box-shadow:0 0 0 2px rgba(143,240,196,.55), 0 0 10px rgba(143,240,196,.35); border-color:rgba(143,240,196,.6); }
   .flag.role-done{ box-shadow:0 0 0 2px rgba(226,192,106,.85), 0 0 16px rgba(226,192,106,.6); border-color:var(--gold); }
   .flag.combo-live{ box-shadow:0 0 0 3px rgba(242,160,204,.9), 0 0 22px rgba(242,160,204,.75); border-color:#f2a0cc; animation:comboGlowPulse 1.2s ease-in-out infinite; }
+  .combo-live-beam.ren{ height:3px; background:linear-gradient(90deg,rgba(255,170,60,.95),rgba(255,214,110,.95),rgba(255,170,60,.95)); box-shadow:0 0 8px rgba(255,150,40,.8); }
+  .combo-live-beam.broken{ height:2px; background:repeating-linear-gradient(90deg,rgba(255,96,80,.9) 0 6px,transparent 6px 12px); }
+  .ren-beam-tag{ position:fixed; z-index:6; transform:translate(-50%,-50%); font-size:12px; font-weight:900; line-height:1; padding:2px 4px; border-radius:9px; background:rgba(0,0,0,.6); pointer-events:none; }
+  .ren-beam-tag.broken{ color:#ff7a68; }
+  .ord-badge{ position:absolute; top:3px; left:4px; z-index:4; min-width:18px; height:18px; padding:0 4px; box-sizing:border-box; border-radius:9px; background:rgba(0,0,0,.6); border:1.5px solid var(--gold); color:var(--gold); font-family:'Cinzel',serif; font-weight:800; font-size:12px; line-height:15px; text-align:center; pointer-events:none; }
+  .ord-badge.ok{ border-color:#ffb347; color:#ffb347; box-shadow:0 0 6px rgba(255,150,40,.7); }
+  .ord-badge.fail{ border-color:#ff7a68; color:#ff9a8a; }
+  .ord-badge.dead{ border-color:#8a8a8a; color:#a8a8a8; opacity:.75; }
   .combo-live-beam{
     position:fixed; height:2px; background:linear-gradient(90deg, transparent, rgba(242,160,204,.75), transparent);
     transform-origin:0 50%; z-index:5; pointer-events:none;
@@ -4197,6 +4205,7 @@ function renSync(){
   const want=renWanted();
   try{ const L=renChainLen(); if(L>=2&&L>(accStat.renChain||0)) accStat.renChain=L; }catch(e){}
   flags.forEach((f,fi)=>{
+    if(!f.closed||!f.result){ f.ren=false; f.renSt=undefined; f.renCounted=false; return; }   // 全滅などで空になった旗
     const w=want.has(f);
     if(w&&!f.ren){ f.renFailed=false; if(!f.renCounted){ f.renCounted=true; try{ accStat.ren=(accStat.ren||0)+1; }catch(e){} } const nb=Math.round(f.result.base*REN_MUL); addScore(nb-f.result.base); f.result.base=nb; f.ren=true; setTimeout(()=>{ try{ const nx=renNextText(); bigFx('🔥','連撃成功！',`旗${fi+1}の攻撃力が${REN_MUL}倍（${nb}）`+(nx?`　次の旗は最初が ${nx} ならつながる`:'')); playSfx('combo'); }catch(e){} },150); try{ dlog('ren',{flag:fi+1,on:true,base:nb}); }catch(e){} }
     else if(!w&&f.ren){ const nb=Math.round(f.result.base/REN_MUL); addScore(nb-f.result.base); f.result.base=nb; f.ren=false; setTimeout(()=>{ try{ bigFx('💨','連撃失敗…',`旗${fi+1}：数字が変わって、つながらなくなった`); }catch(e){} },150); try{ dlog('ren',{flag:fi+1,on:false,base:nb}); }catch(e){} }
@@ -4509,7 +4518,7 @@ function triggerComboVisualFX(synergy){
     if(matchingIdx.length<2) return;
     const els = matchingIdx.map(i=>document.querySelector(`.flag[data-index="${i}"]`)).filter(Boolean);
     els.forEach(el=>el.classList.add('combo-glow'));
-    for(let k=0;k<els.length-1;k++) drawComboBeam(els[k], els[k+1], d.count);
+    /* スーパーコンボの線の演出は、連撃のほうへ移した */
     setTimeout(()=>els.forEach(el=>el.classList.remove('combo-glow')), 2400);
   });
 }
@@ -4533,31 +4542,24 @@ function drawComboBeam(elA, elB, count){
   requestAnimationFrame(()=>label.classList.add('show'));
   setTimeout(()=>{ beam.remove(); label.remove(); }, 2200);
 }
-function updateComboLiveLines(){
-  document.querySelectorAll('.combo-live-beam').forEach(el=>el.remove());
-  if(!CHARACTER.combo) return;
-  const liveGroups={};
-  flags.forEach((f,i)=>{
-    if(f.closed && f.symbolColor && f.baseCombo){
-      (liveGroups[f.symbolColor]=liveGroups[f.symbolColor]||[]).push(i);
-    }
-  });
-  Object.values(liveGroups).forEach(idxArr=>{
-    if(idxArr.length<2) return;
-    const els=idxArr.map(i=>document.querySelector(`.flag[data-index="${i}"]`)).filter(Boolean);
-    for(let k=0;k<els.length-1;k++){
-      const rA=els[k].getBoundingClientRect(), rB=els[k+1].getBoundingClientRect();
-      const x1=rA.left+rA.width/2, y1=rA.top+rA.height/2;
-      const x2=rB.left+rB.width/2, y2=rB.top+rB.height/2;
-      const dist=Math.hypot(x2-x1, y2-y1);
-      const angle=Math.atan2(y2-y1, x2-x1)*180/Math.PI;
-      const beam=document.createElement('div');
-      beam.className='combo-live-beam';
-      beam.style.left=x1+'px'; beam.style.top=y1+'px'; beam.style.width=dist+'px';
-      beam.style.transform=`rotate(${angle}deg)`;
-      document.body.appendChild(beam);
-    }
-  });
+function updateComboLiveLines(){   // 旗どうしを結ぶ線：連撃でつながった旗（完成順）を橙の線、つながらなかったところを赤い点線で結ぶ
+  document.querySelectorAll('.combo-live-beam,.ren-beam-tag').forEach(el=>el.remove());
+  let rs; try{ rs=renStates(); }catch(e){ return; }
+  const {order,st}=rs; if(order.length<2) return;
+  for(let k=1;k<order.length;k++){
+    const sv=st.get(order[k]); if(sv!=='ok'&&sv!=='fail') continue;
+    const eA=document.querySelector(`.flag[data-index="${flags.indexOf(order[k-1])}"]`), eB=document.querySelector(`.flag[data-index="${flags.indexOf(order[k])}"]`);
+    if(!eA||!eB) continue;
+    const rA=eA.getBoundingClientRect(), rB=eB.getBoundingClientRect();
+    const x1=rA.left+rA.width/2, y1=rA.top+rA.height/2, x2=rB.left+rB.width/2, y2=rB.top+rB.height/2;
+    const dist=Math.hypot(x2-x1,y2-y1), angle=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
+    const beam=document.createElement('div');
+    beam.className='combo-live-beam '+(sv==='ok'?'ren':'broken');
+    beam.style.left=x1+'px'; beam.style.top=y1+'px'; beam.style.width=dist+'px'; beam.style.transform=`rotate(${angle}deg)`;
+    document.body.appendChild(beam);
+    const tag=document.createElement('div'); tag.className='ren-beam-tag '+(sv==='ok'?'ren':'broken'); tag.textContent=sv==='ok'?'🔥':'✕';
+    tag.style.left=((x1+x2)/2)+'px'; tag.style.top=((y1+y2)/2)+'px'; document.body.appendChild(tag);
+  }
 }
 function deckOut(){
   if(gameEnded) return;
@@ -5139,7 +5141,7 @@ function playOnFlag(handIdx, fi, fromRect, noAsk){
     const wasSealed=isLocked(f); f.lockedUntil=0; f.bomb=0;
     const cleared=f.cards.splice(0, f.cards.length).filter(c=>!isEnemyEq(c));
     graveyard.push(...cleared);
-    f.closed=false; f.result=null; f.baseCombo=false; f.symbolColor=null; f.sheetSum=0;
+    f.closed=false; f.result=null; f.baseCombo=false; f.symbolColor=null; f.sheetSum=0; f.ren=false; f.renSt=undefined; f.renPre=false; f.renCounted=false;
     hand.splice(handIdx,1);
     graveyard.push(card);
     advanceTurn(card);
@@ -6457,7 +6459,8 @@ function render(){
         const displayVal = Math.round(inCombo ? f.result.base*sm : (hv ? f.result.base*hv : f.result.base));   // 小数は切る
         const dvLen=String(displayVal).length, dvFs=dvLen<=4?32:dvLen===5?27:dvLen===6?23:dvLen===7?20:17;
         const comboTag = inCombo ? `<span class="frb-combo-tag">SUPER ×${Math.round(sm*100)/100}</span>` : (hv ? `<span class="frb-combo-tag">×${Math.round(hv*100)/100}</span>` : ((CHARACTER.combo && f.baseCombo && f.symbolColor) ? `<span class="frb-combo-tag">SUPER ×1</span>` : ''));   // 役が一個だけ揃った時も、コンボ×1として表示する（倍率は変わらない）
-        bigResult=`<div class="flag-result-big${(inCombo||hv)?' combo-boosted':''}">
+        let ordB=''; try{ const rs=renStates(), oi=rs.order.indexOf(f); if(oi>=0) ordB=`<div class="ord-badge ${rs.st.get(f)}">${oi+1}</div>`; }catch(e){}   // 完成した順番（連撃は、この番号の順につながる）
+        bigResult=ordB+`<div class="flag-result-big${(inCombo||hv)?' combo-boosted':''}">
           <div class="frb-total" style="font-size:${dvFs}px">${markIcon}${displayVal}${comboTag}</div>
           <div class="frb-name">${f.result.isMonster?f.result.name:markNums(f.cards)}</div>
           <div class="frb-grade">×${f.result.mult}${f.ren?' <span class="frb-ren">🔥連撃×'+REN_MUL+'</span>':(f.renPre&&!f.closed?' <span class="frb-ren">🔥連撃？</span>':'')}${(f.closed&&f===renTail()&&renNextText())?' <span class="frb-ren" style="opacity:.8">次:'+renNextText().replace(/^(\d+)・\d+・(\d+)$/,'$1〜$2')+'</span>':''}</div>
