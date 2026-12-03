@@ -697,6 +697,7 @@
   .nextbar{ display:flex; align-items:center; gap:8px; padding:0 12px 6px; pointer-events:auto; }
   .next-main{ flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:6px; }
   .nextbar .upcoming-chip{ padding:3px 6px; font-size:12px; }
+  .nextbar .upcoming-row{ -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent); padding-right:22px; }   /* 右端が切れて見えないよう、ふわっと消す（横にスクロールできる） */
   .nextbar .upcoming-chip:first-child{ opacity:1; border-color:rgba(255,220,120,.55); }
   .upcoming-chip .mini-mark{ width:13px; height:13px; }
   .board-wrap[data-bg]{ transition:background .35s, box-shadow .35s; border-radius:12px; }
@@ -1112,14 +1113,15 @@
   .formation-example .ex-name .mult{ color:var(--cream-2); font-weight:400; font-size:11px; font-family:'Noto Sans JP',sans-serif; }
   .formation-example .ex-desc{ font-size:10.5px; color:var(--cream-2); margin-top:2px; line-height:1.5; }
 
+  .flag:has(.eqtag) .flag-result-big{ padding-bottom:20px; }   /* 装備の札と、倍率の行が重ならないように */
   .flag .eqtag{ position:absolute; left:50%; bottom:3px; transform:translateX(-50%); z-index:6; pointer-events:none; font-size:10px; font-weight:900; padding:1px 7px; border-radius:9px; white-space:nowrap; border:1px solid; }
   .flag .eqtag.pos{ background:rgba(20,70,40,.88); color:#b6ffd0; border-color:#4fd68a; }
   .flag .eqtag.neg{ background:rgba(90,20,20,.9); color:#ffc4c4; border-color:#ff6a6a; }
   .flag .badge.lockbadge{ background:var(--danger); color:#2a0a04; }
 
   .flag-result-big{
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    height:100%; min-height:90px; gap:0; text-align:center; padding:2px 1px; overflow:hidden; min-width:0; max-width:100%;
+    display:flex; flex-direction:column; align-items:center; justify-content:safe center;
+    height:100%; min-height:90px; gap:0; text-align:center; padding:6px 1px 2px; overflow:hidden; min-width:0; max-width:100%; box-sizing:border-box;
   }
   .frb-total{ max-width:100%; font-family:'Cinzel',serif; font-weight:800; font-size:32px; color:var(--gold); line-height:1;
     text-shadow:0 0 14px rgba(226,192,106,.4); display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap; }
@@ -1137,7 +1139,7 @@
     text-shadow:0 0 8px rgba(242,160,204,.9);
   }
   
-  @keyframes combo-boost-pulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.07); } }
+  @keyframes combo-boost-pulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.04); } }
   .flag .badge.monbadge{ background:#e06aa8; color:#2a0a1c; white-space:normal; width:max-content; max-width:calc(100% - 6px); text-align:center; line-height:1.15; }   /* 長い名前は、旗の幅に収まるよう2行に折り返す */
   .flag.locked-turns{ opacity:.55; }
   .flag.locked-turns::after{
@@ -1165,7 +1167,7 @@
   #condBar:not([style*="none"]){ display:flex !important; }
   #condBar .cb-head{ flex:0 0 auto; font-size:11px; font-weight:900; white-space:nowrap; }
   #condBar .cb-idx{ flex:0 0 auto; font-size:10px; font-weight:800; opacity:.85; white-space:nowrap; }
-  #condBar .cb-view{ position:relative; flex:1 1 auto; min-width:0; height:20px; overflow:hidden; }
+  #condBar .cb-view{ position:relative; flex:1 1 auto; min-width:0; height:20px; overflow:hidden; margin-left:4px; -webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent); mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent); }   /* 流れる文字の端をふわっと消す */
   #condBar .cb-run{ position:absolute; left:0; top:50%; margin-top:-9px; height:18px; width:max-content; display:inline-flex; align-items:center; white-space:nowrap; font-size:12.5px; font-weight:800; color:var(--cream,#f4ead2); will-change:transform; }
   #condBar .cb-run .pn-tag{ align-self:center; margin-right:4px; }
     .cp-cost{ margin-top:3px; font-size:12px; color:var(--gold); font-weight:700; }
@@ -4603,10 +4605,11 @@ function updateComboLiveLines(){   // 連撃の線：つながった所は橙の
   let rs; try{ rs=renRuns(); }catch(e){ return; }
   const {order,st}=rs, els=[...document.querySelectorAll('.flag[data-index]')]; if(!els.length) return;
   const rects=els.map(e=>e.getBoundingClientRect()), L=Math.min(...rects.map(r=>r.left)), R=Math.max(...rects.map(r=>r.right)), T=Math.min(...rects.map(r=>r.top)), B=Math.max(...rects.map(r=>r.bottom));
-  const cen=f=>{ const e=document.querySelector(`.flag[data-index="${flags.indexOf(f)}"]`); if(!e) return null; const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; };
+  const cen=f=>{ const e=document.querySelector(`.flag[data-index="${flags.indexOf(f)}"]`); if(!e) return null; const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2,r.width/2,r.height/2]; };
   const orb=[(L+R)/2,(T+B)/2];
   if(renCarry){ const o=document.createElement('div'); o.className='ren-orb'; o.style.left=orb[0]+'px'; o.style.top=orb[1]+'px'; o.innerHTML=`<i>連撃</i>${renCarry.num}`; document.body.appendChild(o); }
-  const line=(p,q,cls,txt)=>{ if(!p||!q) return; const dist=Math.hypot(q[0]-p[0],q[1]-p[1]), angle=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
+  const edge=(a,b)=>{ if(!a[2]) return a; const dx=b[0]-a[0], dy=b[1]-a[1], d=Math.hypot(dx,dy)||1, t=Math.min(dx?a[2]/Math.abs(dx):1e9, dy?a[3]/Math.abs(dy):1e9); const k=Math.min(t,1); return [a[0]+dx*k-dx/d*4,a[1]+dy*k-dy/d*4]; };   // 旗の中心ではなく、旗の縁から縁へ（文字の上を通らない）
+  const line=(p0,q0,cls,txt)=>{ if(!p0||!q0) return; const p=edge(p0,q0), q=edge(q0,p0); const dist=Math.hypot(q[0]-p[0],q[1]-p[1]), angle=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
     const beam=document.createElement('div'); beam.className='combo-live-beam '+cls; beam.style.left=p[0]+'px'; beam.style.top=p[1]+'px'; beam.style.width=dist+'px'; beam.style.transform=`rotate(${angle}deg)`; document.body.appendChild(beam);
     if(txt){ const tag=document.createElement('div'); tag.className='ren-beam-tag '+cls; tag.textContent=txt; tag.style.left=((p[0]+q[0])/2)+'px'; tag.style.top=((p[1]+q[1])/2)+'px'; document.body.appendChild(tag); } };
   order.forEach((f,k)=>{ if(st.get(f)!=='ok') return; line(k===0?orb:cen(order[k-1]),cen(f),'ren','🔥'); });   // つながった（成立）：橙の実線
@@ -6593,10 +6596,11 @@ function syncHandDom(){
 }
 function layoutHand(instant, newUid, fromRect){
   const wrap=document.getElementById('hand'); const n=hand.length;
-  const vw=Math.min(window.innerWidth, 460)-24, cw=80;
+  const vw=Math.min(window.innerWidth, 460)-36, cw=80;
   const scale = n<=6 ? 1 : Math.max(0.66, 6/n);
-  const effCw=cw*scale;
-  const spread=n>1?Math.min(60*scale,(vw-effCw)/(n-1)):0;
+  const kMax=(n-1)/2, rad=kMax*4*Math.PI/180;   // 端のカードは傾くので、傾いた分の幅も画面に収める
+  const effCw=cw*scale*(Math.cos(rad)+Math.sin(rad));
+  const spread=n>1?Math.max(0,Math.min(60*scale,(vw-effCw)/(n-1))):0;
   let newEl=null;
   hand.forEach((c,i)=>{
     const el=wrap.querySelector(`[data-uid="${c.uid}"]`); if(!el) return;
