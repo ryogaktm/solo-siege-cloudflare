@@ -4621,7 +4621,8 @@ function updateComboLiveLines(){   // 連撃の線：つながった所は橙の
   const rects=els.map(e=>e.getBoundingClientRect()), L=Math.min(...rects.map(r=>r.left)), R=Math.max(...rects.map(r=>r.right)), T=Math.min(...rects.map(r=>r.top)), B=Math.max(...rects.map(r=>r.bottom));
   const cen=f=>{ const e=document.querySelector(`.flag[data-index="${flags.indexOf(f)}"]`); if(!e) return null; const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2,r.width/2,r.height/2]; };
   const orb=[(L+R)/2,(T+B)/2];
-  if(renCarry){ const o=document.createElement('div'); o.className='ren-orb'; o.style.left=orb[0]+'px'; o.style.top=orb[1]+'px'; o.innerHTML=`<i>連撃</i>${renCarry.num}`; document.body.appendChild(o); }
+  const showOrb=!!renCarry&&(order.length===0||st.get(order[0])==='ok');   // 丸は、まだ旗が1つも完成していない間と、最初の旗が丸につながった時だけ（完成した旗が次の基準になったら消す）
+  if(showOrb){ const o=document.createElement('div'); o.className='ren-orb'; o.style.left=orb[0]+'px'; o.style.top=orb[1]+'px'; o.innerHTML=`<i>連撃</i>${renCarry.num}`; document.body.appendChild(o); }
   const edge=(a,b)=>{ if(!a[2]) return a; const dx=b[0]-a[0], dy=b[1]-a[1], d=Math.hypot(dx,dy)||1, t=Math.min(dx?a[2]/Math.abs(dx):1e9, dy?a[3]/Math.abs(dy):1e9); const k=Math.min(t,1); return [a[0]+dx*k-dx/d*4,a[1]+dy*k-dy/d*4]; };   // 旗の中心ではなく、旗の縁から縁へ（文字の上を通らない）
   const host=els[0].parentElement||document.body;   // 線は盤面の中、旗の「後ろ」に描く（旗の中は半透明の背景ごしに透けて、数字や装備の札の上には乗らない）
   const line=(p0,q0,cls,txt)=>{ if(!p0||!q0) return; const p=p0, q=q0; const dist=Math.hypot(q[0]-p[0],q[1]-p[1]), angle=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
