@@ -232,6 +232,17 @@
   @keyframes hitFlash{ 0%{ filter:brightness(3) saturate(0); transform:translateX(-5px); } 50%{ filter:brightness(2) hue-rotate(-30deg); transform:translateX(5px); } 100%{ filter:none; transform:translateX(0); } }
   .fighter.ko .spr{ animation:koFall .9s ease-in forwards; }
   @keyframes koFall{ 0%{ transform:rotate(0); opacity:1; } 100%{ transform:translateY(14px) rotate(80deg); opacity:0; } }
+  /* 敵を倒した時：いったん定位置で止まってから、FFのボスのように小刻みに揺れながら、上から少しずつ崩れて消える */
+  .fighter.mo.ko{ animation:koShake .1s steps(2) .35s 17; }
+  @keyframes koShake{ 0%{ transform:translateX(-2px); } 50%{ transform:translateX(2px); } }
+  .fighter.mo.ko .spr{ animation:koTint 1.75s linear .35s forwards, koDissolve 1.75s steps(16) .35s forwards;
+    -webkit-mask-image:repeating-linear-gradient(to right,#000 0 2px,rgba(0,0,0,.35) 2px 4px),linear-gradient(to bottom,transparent 0,transparent 44%,#000 56%,#000 100%); mask-image:repeating-linear-gradient(to right,#000 0 2px,rgba(0,0,0,.35) 2px 4px),linear-gradient(to bottom,transparent 0,transparent 44%,#000 56%,#000 100%);
+    -webkit-mask-size:100% 100%,100% 300%; mask-size:100% 100%,100% 300%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; -webkit-mask-position:0 0,0 100%; mask-position:0 0,0 100%; -webkit-mask-composite:source-in; mask-composite:intersect; }
+  .fighter.mo.ko .spr .fr{ animation:none !important; }
+  .fighter.mo.ko .spr .frA{ visibility:visible; } .fighter.mo.ko .spr .frL,.fighter.mo.ko .spr .frR{ visibility:hidden; }
+  @keyframes koTint{ 0%{ filter:brightness(3) saturate(0); } 10%{ filter:brightness(1.3) sepia(1) saturate(4) hue-rotate(-75deg); } 100%{ filter:brightness(1.1) sepia(1) saturate(4) hue-rotate(-75deg); } }
+  @keyframes koDissolve{ 0%{ -webkit-mask-position:0 0,0 100%; mask-position:0 0,0 100%; } 100%{ -webkit-mask-position:0 0,0 0; mask-position:0 0,0 0; } }
+  @media (prefers-reduced-motion:reduce){ .fighter.mo.ko{ animation:none; } }
   .dmgpop{ position:absolute; z-index:6; transform:translate(-50%,0); font-family:'Cinzel',serif; font-weight:800; font-size:20px; color:#fff; text-shadow:0 0 6px #ff4a2a,0 2px 0 #7a1208; pointer-events:none; animation:dmgRise 1s ease-out forwards; }
   .dmgpop.me{ color:#ffd0d0; text-shadow:0 0 6px #ff2a4a,0 2px 0 #50061a; }
   @keyframes dmgRise{ 0%{ opacity:0; margin-top:6px; } 15%{ opacity:1; } 100%{ opacity:0; margin-top:-26px; } }
@@ -4543,7 +4554,8 @@ function fighterHit(who){
   setTimeout(()=>f.classList.remove('hit'),420);
 }
 function clearKO(){ ['fighterPl','fighterMo'].forEach(id=>{ const f=document.getElementById(id); if(f) f.classList.remove('ko','lunge','hit'); }); }
-function fighterKO(who){ const f=fighterEl(who); if(f) f.classList.add('ko'); }
+function fighterKO(who){ const f=fighterEl(who); if(f){ f.classList.remove('lunge','hit'); f.classList.add('ko'); } }
+const MON_KO_MS=2250;   // 敵が揺れながら消えきるまで（定位置で一拍おく0.35秒＋消える1.75秒＋余韻）
 
 function triggerBossAttackFX(dmgAmount, onImpact){
   fighterLunge('player', ()=>{
@@ -4737,7 +4749,7 @@ function checkWaveOutcome(){
   setTimeout(()=>{
     const proceed=()=>{ finishWaveOutcome(defeated, wave); if(zombieTurnsPend>0){ const zn=zombieTurnsPend; zombieTurnsPend=0; for(let k=0;k<zn&&!gameEnded&&playerHp>0&&bossHp>0;k++){ try{ advanceTurn(null); }catch(e){ break; } } } };   // ゾンビ：蘇ったら5ターン消費
     if(dealt>0){
-      triggerBossAttackFX(dealt, ()=>{ animateBossHp(bossHp, 550).then(()=>{ if(defeated){ fighterKO('monster'); setTimeout(proceed,950); } else proceed(); }); });
+      triggerBossAttackFX(dealt, ()=>{ animateBossHp(bossHp, 550).then(()=>{ if(defeated){ fighterKO('monster'); setTimeout(proceed,MON_KO_MS); } else proceed(); }); });
     } else if(!wallHit && (taken>0 || sealPenalty>0)){
       triggerPlayerHitFX(takenReal+sealPenalty, ()=>{ renderBattle(); setTimeout(proceed, 350); });
     } else {
@@ -7765,7 +7777,7 @@ function strikeBoss(dmg,text,name,raw){   // raw＝敵のHPで切り捨てる前
   const killed=bossHp<=0;
   if(killed){ try{ saveGame(true); }catch(e){} }
   triggerBossAttackFX(dmg,()=>{ animateBossHp(bossHp,500).then(()=>{
-    if(killed){ waveAdvancing=true; fighterKO('monster'); setTimeout(()=>finishWaveOutcome(true,WAVES[stageIndex]),950); }
+    if(killed){ waveAdvancing=true; fighterKO('monster'); setTimeout(()=>finishWaveOutcome(true,WAVES[stageIndex]),MON_KO_MS); }
     else { busy=false; render(); }
   }); });
   render();
