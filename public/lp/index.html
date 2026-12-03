@@ -267,5 +267,27 @@ a{color:#e6c36a}a:hover{color:#f3dca0}
   addEventListener('resize',upd); upd();
 })();
 </script>
+
+<style id="lpNext">
+.scn .nx{display:none !important}
+.nxf{position:fixed;left:50%;bottom:14px;z-index:50;width:50px;height:50px;margin-left:-25px;border-radius:50%;background:rgba(8,33,25,.85);border:2px solid #e6c36a;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;animation:nxb 1.6s ease-in-out infinite;transition:opacity .35s,visibility .35s}
+.nxf.hide{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes nxb{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){.nxf{animation:none}}
+</style>
+<script>
+(function(){
+  var pager=document.querySelector('.pager'); if(!pager) return;
+  var secs=[].slice.call(document.querySelectorAll('.scn'));
+  var b=document.createElement('button'); b.className='nxf'; b.type='button'; b.setAttribute('aria-label','次のページへ');
+  b.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e6c36a" stroke-width="3" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  document.body.appendChild(b);
+  function cur(){ var mid=pager.scrollTop+pager.clientHeight/2, k=0; secs.forEach(function(s,i){ if(s.offsetTop<=mid) k=i; }); return k; }
+  function upd(){ b.classList.toggle('hide', cur()>=secs.length-1); }
+  b.addEventListener('click',function(){ var n=secs[Math.min(cur()+1,secs.length-1)]; pager.scrollTo({top:n.offsetTop,behavior:'smooth'}); });
+  var tk=false; pager.addEventListener('scroll',function(){ if(!tk){ tk=true; requestAnimationFrame(function(){ tk=false; upd(); }); } },{passive:true});
+  addEventListener('resize',upd); upd();
+})();
+</script>
 </body>
 </html>
