@@ -4629,22 +4629,29 @@ function updateComboLiveLines(){   // 連撃の線：つながった所は橙の
   const {order,st}=rs, els=[...document.querySelectorAll('.flag[data-index]')]; if(!els.length) return;
   const rects=els.map(e=>e.getBoundingClientRect()), L=Math.min(...rects.map(r=>r.left)), R=Math.max(...rects.map(r=>r.right)), T=Math.min(...rects.map(r=>r.top)), B=Math.max(...rects.map(r=>r.bottom));
   const cen=f=>{ const e=document.querySelector(`.flag[data-index="${flags.indexOf(f)}"]`); if(!e) return null; const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2,r.width/2,r.height/2]; };
-  const tops=[...new Set(rects.map(r=>Math.round(r.top)))].sort((a,b)=>a-b), row1B=Math.max(...rects.filter(r=>Math.round(r.top)===tops[0]).map(r=>r.bottom));
-  const orb=[(L+R)/2, tops.length>=2?(row1B+tops[1])/2:(T+B)/2];   // 丸は、旗の上の段と下の段のすき間の真ん中（番号のバッジなどに重ならない）
+  const cs=rects.map(r=>(r.top+r.bottom)/2), mid=(Math.min(...cs)+Math.max(...cs))/2, up=rects.filter((r,i)=>cs[i]<mid), dn=rects.filter((r,i)=>cs[i]>=mid);
+  const orb=[(L+R)/2, (up.length&&dn.length&&up.length<rects.length)?(Math.max(...up.map(r=>r.bottom))+Math.min(...dn.map(r=>r.top)))/2:(T+B)/2];   // 丸は、旗の上の段と下の段のすき間の真ん中（番号バッジなどに重ならない）
   const showOrb=!!renCarry&&(order.length===0||st.get(order[0])==='ok');   // 丸は、まだ旗が1つも完成していない間と、最初の旗が丸につながった時だけ（完成した旗が次の基準になったら消す）
   if(showOrb){ const o=document.createElement('div'); o.className='ren-orb'; o.style.left=orb[0]+'px'; o.style.top=orb[1]+'px'; o.innerHTML=`<i>連撃</i>${renCarry.num}`; document.body.appendChild(o); }
   const edge=(a,b)=>{ if(!a[2]) return a; const dx=b[0]-a[0], dy=b[1]-a[1], d=Math.hypot(dx,dy)||1, t=Math.min(dx?a[2]/Math.abs(dx):1e9, dy?a[3]/Math.abs(dy):1e9); const k=Math.min(t,1); return [a[0]+dx*k-dx/d*4,a[1]+dy*k-dy/d*4]; };   // 旗の中心ではなく、旗の縁から縁へ（文字の上を通らない）
   const host=els[0].parentElement||document.body;   // 線は盤面の中、旗の「後ろ」に描く（旗の中は半透明の背景ごしに透けて、数字や装備の札の上には乗らない）
   const line=(p0,q0,cls,txt,to)=>{ if(!p0||!q0) return; const p=p0, q=q0; const dist=Math.hypot(q[0]-p[0],q[1]-p[1]), angle=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
-    const beam=document.createElement('div'); beam.className='combo-live-beam '+cls; if(to!=null) beam.dataset.to=to; beam.style.left=p[0]+'px'; beam.style.top=p[1]+'px'; beam.style.width=dist+'px'; beam.style.transform=`rotate(${angle}deg)`; beam.classList.add('under'); host.insertBefore(beam,host.firstChild);   // 旗の後ろに描く（旗の中の字に重ならない）
+    const beam=document.createElement('div'); beam.className='combo-live-beam '+cls; if(to!=null) beam.dataset.to=to; beam.style.left=p[0]+'px'; beam.style.top=p[1]+'px'; beam.style.width=dist+'px'; beam.style.transform=`rotate(${angle}deg)`; document.body.appendChild(beam);   // 旗の前に描く（字に重ならない通り道を選ぶ）
     if(txt){ const a=edge(p0,q0), b=edge(q0,p0); const tag=document.createElement('div'); tag.className='ren-beam-tag '+cls; tag.textContent=txt; tag.style.left=((a[0]+b[0])/2)+'px'; tag.style.top=((a[1]+b[1])/2)+'px'; document.body.appendChild(tag); } };   // 🔥の印は、旗と旗のすき間の真ん中に
   const visBottom=(e,r)=>{ const cx=r.left+r.width/2; for(let y=Math.min(r.bottom,innerHeight)-2;y>r.top+10;y-=5){ const t=document.elementsFromPoint(cx,y).find(n=>!n.classList.contains('combo-live-beam')&&!n.classList.contains('ren-orb')&&!n.classList.contains('ren-beam-tag')); if(t&&e.contains(t)) return y; } return r.bottom; };   // 下の帯（骨の盾など）に隠れている所は、線の端にしない
-  const pt=(f,y)=>{ const e=document.querySelector(`.flag[data-index="${flags.indexOf(f)}"]`); if(!e) return null; const r=e.getBoundingClientRect(), vb=Math.min(r.bottom,visBottom(e,r)); return [r.left+r.width/2,Math.min(r.top+r.height*y,vb-12)]; };
-  const firstPt=f=>pt(f,.5), lastPt=f=>pt(f,.5);   // 旗の真ん中から真ん中へ
-  const route=(p,q,cls,to)=>{ if(!p||!q) return; if(Math.abs(p[0]-q[0])<8||Math.abs(p[1]-q[1])<8) line(p,q,cls,null,to); else { const c=[q[0],p[1]]; line(p,c,cls,null,to); line(c,q,cls,null,to); } };   // 線はまっすぐ（縦か横）。斜めの位置関係の旗は、直角に折れる
-  order.forEach((f,k)=>{ if(st.get(f)!=='ok') return; route(k===0?orb:lastPt(order[k-1]),firstPt(f),'ren'); });   // つながった（成立）：橙の実線
-  const from=order.length?lastPt(order[order.length-1]):(renCarry?orb:null);
-  if(from) flags.forEach(f=>{ if(!f.closed&&f.renPre) route(from,firstPt(f),'pre',flags.indexOf(f)); });   // チャンス中：点線（不成立になれば消える）
+  const inf=f=>{ const e=document.querySelector(`.flag[data-index="${flags.indexOf(f)}"]`); if(!e) return null; const r=e.getBoundingClientRect(); return {l:r.left,t:r.top,b:r.bottom,w:r.width,cx:r.left+r.width/2,cy:(r.top+r.bottom)/2}; };
+  const route=(A,B,cls,to)=>{   // 線はまっすぐ（縦か横）。字に重ならないよう、横線は旗の上の余白・縦線は旗の右端の余白を通る。斜めの位置の旗は直角に折れる
+    if(!A||!B) return; const seg=(p,q)=>line(p,q,cls,null,to);
+    if(A.orb){ const c=[B.cx,A.y], ty=A.y<B.cy?B.t+3:B.b-3; seg([A.x,A.y],c); seg(c,[B.cx,ty]); return; }
+    const dy=Math.abs(A.cy-B.cy), dx=Math.abs(A.cx-B.cx);
+    if(dy<10){ const y=Math.min(A.t,B.t)+8; seg([A.cx,y],[B.cx,y]); }
+    else if(dx<10){ const x=A.l+A.w*.93; seg([x,A.cy],[x,B.cy]); }
+    else { const y=A.t+8, c=[B.cx,y], ty=y<B.cy?B.t+3:B.b-3; seg([A.cx,y],c); seg(c,[B.cx,ty]); }
+  };
+  const orbP={orb:true,x:orb[0],y:orb[1]};
+  order.forEach((f,k)=>{ if(st.get(f)!=='ok') return; route(k===0?orbP:inf(order[k-1]),inf(f),'ren'); });   // つながった（成立）：橙の実線
+  const from=order.length?inf(order[order.length-1]):(renCarry?orbP:null);
+  if(from) flags.forEach(f=>{ if(!f.closed&&f.renPre) route(from,inf(f),'pre',flags.indexOf(f)); });   // チャンス中：点線（不成立になれば消える）
 }
 function deckOut(){
   if(gameEnded) return;
