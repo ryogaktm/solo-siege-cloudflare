@@ -4197,20 +4197,18 @@ const renIsWild=c=>{ try{ return c.kind==='wild'||isWildCard(c); }catch(e){ retu
 function renNumOf(c){ if(!c||c.voided||c.kind!=='troop') return null; const v=+c.value; return isNaN(v)?null:v; }
 function renFirstNum(f){ const c=f.cards[0]; return renIsWild(c)?null:renNumOf(c); }
 function renLastNum(f){ for(let i=f.cards.length-1;i>=0;i--){ const c=f.cards[i]; if(renIsWild(c)) continue; return renNumOf(c); } return null; }
+function renLink(a,b){ const x=renLastNum(a), y=renFirstNum(b); return x!=null&&y!=null&&Math.abs(x-y)<=1; }
+function renRuns(){   // 完成順に見て、前の旗とつながれば連撃が続く（×1.5・×3…）。つながらなければ、その旗から数え直す（直前に完成した旗が、いつでも次の基準）
+  const order=flags.filter(f=>f.closed&&f.result&&f.closeSeq!=null).sort((a,b)=>a.closeSeq-b.closeSeq), st=new Map(), mul=new Map(); let run=0, maxRun=0;
+  order.forEach((f,i)=>{ if(i===0){ run=1; st.set(f,'start'); } else if(renLink(order[i-1],f)){ run++; st.set(f,'ok'); mul.set(f,renMulAt(run-1)); } else { run=1; st.set(f,'fail'); } if(run>maxRun) maxRun=run; });
+  return {order,st,mul,run,maxRun};
+}
 function renWanted(){
-  const order=flags.filter(f=>f.closed&&f.result&&f.closeSeq!=null).sort((a,b)=>a.closeSeq-b.closeSeq), want=new Map();
-  for(let i=0;i<order.length-1;i++){
-    const a=renLastNum(order[i]), b=renFirstNum(order[i+1]);
-    if(a==null||b==null||Math.abs(a-b)>1) break;   // 途切れたら、そこで止まる
-    if(!order[i+1].negated&&order[i+1].result.base>0) want.set(order[i+1],renMulAt(i+1));   // 倍率がかかるのは、つながった側（後から完成した旗）
-  }
+  const r=renRuns(), want=new Map();
+  r.mul.forEach((m,f)=>{ if(!f.negated&&f.result.base>0) want.set(f,m); });   // 倍率がかかるのは、つながった側（後から完成した旗）
   return want;
 }
-function renTail(){   // 連撃がここまで途切れずにつながっている、いちばん最後に完成した旗（なければnull）
-  const order=flags.filter(f=>f.closed&&f.result&&f.closeSeq!=null).sort((a,b)=>a.closeSeq-b.closeSeq);
-  for(let i=0;i<order.length-1;i++){ const a=renLastNum(order[i]), b=renFirstNum(order[i+1]); if(a==null||b==null||Math.abs(a-b)>1) return null; }
-  return order.length?order[order.length-1]:null;
-}
+function renTail(){ const o=renRuns().order; return o.length?o[o.length-1]:null; }   // いちばん最後に完成した旗＝次につなげる相手
 function renPreSync(){   // つながるカードを置いた瞬間の予告（役が揃わなければ不発）
   const tail=renTail();
   flags.forEach((f,fi)=>{
@@ -4221,44 +4219,8 @@ function renPreSync(){   // つながるカードを置いた瞬間の予告（�
     else if(!ok&&f.renPre){ f.renPre=false; if(!f.closed&&f.cards.length){ try{ hint(`💨 旗${fi+1}の連撃チャンスが消えた`,true); }catch(e){} } }
   });
 }
-function renChainLen(){   // 連撃でつながっている旗の数（1番目から途切れるまで）
-  const order=flags.filter(f=>f.closed&&f.result&&f.closeSeq!=null).sort((a,b)=>a.closeSeq-b.closeSeq); let n=order.length?1:0;
-  for(let i=0;i<order.length-1;i++){ const a=renLastNum(order[i]), b=renFirstNum(order[i+1]); if(a==null||b==null||Math.abs(a-b)>1) break; n++; }
-  return n;
-}
-function renStates(){   // 完成順に、各旗の連撃の状態：start（1番目）／ok（つながった）／fail（ここで途切れた）／dead（途切れたあと）
-  const order=flags.filter(f=>f.closed&&f.result&&f.closeSeq!=null).sort((a,b)=>a.closeSeq-b.closeSeq), st=new Map(); let alive=true;
-  order.forEach((f,i)=>{ if(i===0){ st.set(f,'start'); return; } if(!alive){ st.set(f,'dead'); return; }
-    const a=renLastNum(order[i-1]), b=renFirstNum(f); if(a!=null&&b!=null&&Math.abs(a-b)<=1) st.set(f,'ok'); else { st.set(f,'fail'); alive=false; } });
-  return {order,st,alive};
-}
-/* スーパーコンボが増えたとき：その旗がコンボの色に光り、光の球が旗からスーパーコンボの数字へ飛んで、着いたら数字が増える */
-let carryPrev=null, carryHold={};
-function carryBadgeHtml(cn){ const ks=Object.keys(cn); return ks.map(c=>`<span class="cb-i" data-sc="${c}">${miniIcon(EMBLEM[c],CFILL[c])}×${carryHold[c]!=null?carryHold[c]:cn[c]}</span>`).concat(hostCarry>0?[`🔗×${hostCarry}`]:[]).join(' '); }
-function carryBadgeUpdate(){
-  const cb=document.getElementById('carryBadge'); if(!cb) return;
-  const cn=CHARACTER.combo?carryNext():carryMap, ks=Object.keys(cn);
-  const prev=carryPrev; carryPrev=Object.assign({},cn);
-  if(prev){ ks.forEach(c=>{ const was=prev[c]||0, now=cn[c]; if(now>was&&carryHold[c]==null){ carryHold[c]=was; setTimeout(()=>{ let ok=false; try{ ok=carryFly(c,was,now); }catch(e){} if(!ok){ delete carryHold[c]; try{ carryBadgeUpdate(); }catch(e){} } },40); } }); }   // 描画の途中は旗が作り直されているので、少し待ってから飛ばす
-  Object.keys(carryHold).forEach(c=>{ if(!(c in cn)) delete carryHold[c]; });
-  if(ks.length||hostCarry>0){ cb.style.display='flex'; cb.innerHTML=carryBadgeHtml(cn); } else cb.style.display='none';
-}
-function carryFly(c,was,now){
-  const cands=flags.map((f,i)=>({f,i})).filter(o=>o.f.closed&&o.f.baseCombo&&o.f.symbolColor===c).sort((a,b)=>(b.f.closeSeq||0)-(a.f.closeSeq||0));
-  const fl=cands.length?document.querySelector(`.flag[data-index="${cands[0].i}"]`):null, cb=document.getElementById('carryBadge');
-  if(!fl||!cb) return false;
-  const col=CFILL[c]||'#ffd45a'; carryHold[c]=was; { const cn0=CHARACTER.combo?carryNext():carryMap; cb.style.display='flex'; cb.innerHTML=carryBadgeHtml(cn0); }
-  fl.style.setProperty('--scf',col); fl.classList.remove('sc-flash'); void fl.offsetWidth; fl.classList.add('sc-flash'); setTimeout(()=>fl.classList.remove('sc-flash'),1000);
-  const r=fl.getBoundingClientRect(); let tx, ty; const chip=cb.querySelector(`.cb-i[data-sc="${c}"]`); const tr=(chip||cb).getBoundingClientRect(); tx=tr.left+tr.width/2; ty=tr.top+tr.height/2;
-  const x1=r.left+r.width/2, y1=r.top+r.height/2, dx=tx-x1, dy=ty-y1, arc=Math.max(30,Math.min(90,Math.abs(dx)*.35));
-  const done=()=>{ delete carryHold[c]; try{ const b=document.getElementById('carryBadge'); const cn=CHARACTER.combo?carryNext():carryMap; if(b&&Object.keys(cn).length){ b.style.display='flex'; b.innerHTML=carryBadgeHtml(cn); const el=b.querySelector(`.cb-i[data-sc="${c}"]`); if(el){ el.style.setProperty('--scf',col); el.classList.add('cb-pop'); setTimeout(()=>el.classList.remove('cb-pop'),700); } } playSfx('combo'); }catch(e){} };
-  try{ playSfx('combo'); }catch(e){}
-  setTimeout(()=>{ for(let k=0;k<4;k++){   // 先頭の大きい球と、あとを追う小さい光
-    const o=document.createElement('div'); o.className='sc-orb'+(k?' tail':''); const sz=k?14-k*2:26; o.style.cssText=`left:${x1-sz/2}px;top:${y1-sz/2}px;width:${sz}px;height:${sz}px;--scf:${col}`; document.body.appendChild(o);
-    const an=o.animate([{transform:'translate(0,0) scale(.4)',opacity:0},{transform:`translate(${dx*.3}px,${dy*.3-arc}px) scale(1.1)`,opacity:1,offset:.3},{transform:`translate(${dx}px,${dy}px) scale(.8)`,opacity:1}],{duration:720,delay:k*55,easing:'cubic-bezier(.5,0,.8,.6)',fill:'both'});
-    an.onfinish=()=>{ o.remove(); if(k===0) done(); }; } },260);
-  return true;
-}
+function renChainLen(){ return renRuns().run; }   // いまの連撃の長さ（最後に完成した旗まで）
+function renStates(){ const r=renRuns(); return {order:r.order,st:r.st,alive:true}; }
 function renChanceFx(level,title,sub){   // level 1：チャンス（最初の旗が完成）／2：激アツ（つながるカードを置いた）／3：連撃成功
   try{
     document.querySelectorAll('.ren-fx').forEach(e=>e.remove());
@@ -4284,7 +4246,7 @@ function renNextText(){   // 次の旗の最初が何ならつながるか（チ
 }
 function renSync(){
   const want=renWanted();
-  try{ const L=renChainLen(); if(L>=2&&L>(accStat.renChain||0)) accStat.renChain=L; }catch(e){}
+  try{ const L=renRuns().maxRun; if(L>=2&&L>(accStat.renChain||0)) accStat.renChain=L; }catch(e){}
   flags.forEach((f,fi)=>{
     if(!f.closed||!f.result){ f.ren=false; f.renMul=0; f.renSt=undefined; f.renCounted=false; return; }   // 全滅などで空になった旗
     const tm=want.get(f), w=tm!=null;
@@ -4296,7 +4258,7 @@ function renSync(){
     const {order,st}=renStates();
     order.forEach(f=>{ const sv=st.get(f), prev=f.renSt, fi=flags.indexOf(f); if(prev===sv) return; f.renSt=sv;
       if(sv==='start'&&prev===undefined){ try{ dlog('ren_start',{flag:fi+1,next:renNextText()}); }catch(e){} }   // 1番目の旗が完成しただけでは、チャンスにしない（つながるカードを置いた時が連撃チャンス）
-      else if(sv==='fail'&&prev!=='dead'){ const a=renLastNum(order[order.indexOf(f)-1]), b=renFirstNum(f); bigFx('💨','連撃失敗…',`旗${fi+1}：前の旗の最後（${a==null?'なし':a}）と最初（${b==null?'なし':b}）がつながらなかった`); try{ dlog('ren_fail',{flag:fi+1}); }catch(e){} }
+      else if(sv==='fail'){ const a=renLastNum(order[order.indexOf(f)-1]), b=renFirstNum(f); if(f.renPre) bigFx('💨','連撃失敗…',`旗${fi+1}：前の旗の最後（${a==null?'なし':a}）と最初（${b==null?'なし':b}）がつながらなかった`); try{ dlog('ren_fail',{flag:fi+1}); }catch(e){} }
     });
   }catch(e){}
 }
@@ -4622,7 +4584,7 @@ function drawComboBeam(elA, elB, count){
   requestAnimationFrame(()=>label.classList.add('show'));
   setTimeout(()=>{ beam.remove(); label.remove(); }, 2200);
 }
-function updateComboLiveLines(){   // 旗どうしを結ぶ線：連撃でつながった旗（完成順）を橙の線、つながらなかったところには引かない
+function updateComboLiveLines(){   // 旗どうしを結ぶ線：連撃でつながった旗（完成順）を橙の線、つながらなかったところには引かない（途切れても、直前に完成した旗が次の基準になる）
   document.querySelectorAll('.combo-live-beam,.ren-beam-tag').forEach(el=>el.remove());
   let rs; try{ rs=renStates(); }catch(e){ return; }
   const {order,st}=rs; if(order.length<2) return;
