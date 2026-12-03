@@ -4622,12 +4622,12 @@ function drawComboBeam(elA, elB, count){
   requestAnimationFrame(()=>label.classList.add('show'));
   setTimeout(()=>{ beam.remove(); label.remove(); }, 2200);
 }
-function updateComboLiveLines(){   // 旗どうしを結ぶ線：連撃でつながった旗（完成順）を橙の線、つながらなかったところを赤い点線で結ぶ
+function updateComboLiveLines(){   // 旗どうしを結ぶ線：連撃でつながった旗（完成順）を橙の線、つながらなかったところには引かない
   document.querySelectorAll('.combo-live-beam,.ren-beam-tag').forEach(el=>el.remove());
   let rs; try{ rs=renStates(); }catch(e){ return; }
   const {order,st}=rs; if(order.length<2) return;
   for(let k=1;k<order.length;k++){
-    const sv=st.get(order[k]); if(sv!=='ok'&&sv!=='fail') continue;
+    const sv=st.get(order[k]); if(sv!=='ok') continue;   // つながらなかったところには線を引かない（つながっていないのが普通）
     const eA=document.querySelector(`.flag[data-index="${flags.indexOf(order[k-1])}"]`), eB=document.querySelector(`.flag[data-index="${flags.indexOf(order[k])}"]`);
     if(!eA||!eB) continue;
     const rA=eA.getBoundingClientRect(), rB=eB.getBoundingClientRect();
