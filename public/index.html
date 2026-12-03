@@ -724,6 +724,14 @@
   .slot .ord{ position:absolute; top:-5px; right:-5px; z-index:6; width:17px; height:17px; border-radius:50%; background:var(--gold); color:#201808; font-size:11px; font-weight:900; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(0,0,0,.6); pointer-events:none; }
   .carry-badge{ position:absolute; top:3px; right:5px; z-index:20; display:flex; align-items:center; gap:4px; padding:3px 9px 3px 6px; border-radius:12px; background:rgba(40,12,34,.88); border:1px solid #f2a0cc; color:#f7c4e0; font-weight:800; font-size:13px; box-shadow:0 0 10px rgba(242,160,204,.45); pointer-events:none; }
   .pred-box .carry-badge{ position:static; grid-column:1/-1; justify-self:center; margin-top:2px; font-size:12px; padding:2px 8px 2px 5px; }   /* 攻撃力の表示と重ならないよう、予測の下の行に置く */
+  /* スーパーコンボ：旗がコンボの色に光り、光の球が数字へ飛ぶ */
+  .flag.sc-flash::after{ content:''; position:absolute; inset:-4px; border-radius:inherit; pointer-events:none; z-index:6; background:radial-gradient(circle at 50% 50%,var(--scf) 0%,transparent 72%); box-shadow:0 0 0 3px var(--scf),0 0 30px 12px var(--scf); opacity:0; animation:scFlashA .9s ease-out; }
+  @keyframes scFlashA{ 0%{opacity:0} 20%{opacity:.85} 55%{opacity:.35} 100%{opacity:0} }
+  .sc-orb{ position:fixed; z-index:9990; border-radius:50%; pointer-events:none; background:radial-gradient(circle at 35% 35%,#fff 0%,var(--scf) 55%,transparent 100%); box-shadow:0 0 14px 6px var(--scf),0 0 30px 12px var(--scf); }
+  .sc-orb.tail{ opacity:.8; box-shadow:0 0 8px 3px var(--scf); }
+  .cb-i{ display:inline-flex; align-items:center; gap:1px; }
+  .cb-i.cb-pop{ animation:cbPop .7s cubic-bezier(.2,1.6,.4,1); text-shadow:0 0 10px var(--scf),0 0 18px var(--scf); }
+  @keyframes cbPop{ 0%{transform:scale(1)} 25%{transform:scale(1.9)} 100%{transform:scale(1)} }
   .carry-badge small{ font-size:9px; font-weight:700; opacity:.85; }
   .flag .badge{
     position:absolute; top:-9px; left:50%; transform:translateX(-50%); z-index:2;
@@ -4224,6 +4232,33 @@ function renStates(){   // 完成順に、各旗の連撃の状態：start（1�
     const a=renLastNum(order[i-1]), b=renFirstNum(f); if(a!=null&&b!=null&&Math.abs(a-b)<=1) st.set(f,'ok'); else { st.set(f,'fail'); alive=false; } });
   return {order,st,alive};
 }
+/* スーパーコンボが増えたとき：その旗がコンボの色に光り、光の球が旗からスーパーコンボの数字へ飛んで、着いたら数字が増える */
+let carryPrev=null, carryHold={};
+function carryBadgeHtml(cn){ const ks=Object.keys(cn); return ks.map(c=>`<span class="cb-i" data-c="${c}">${miniIcon(EMBLEM[c],CFILL[c])}×${carryHold[c]!=null?carryHold[c]:cn[c]}</span>`).concat(hostCarry>0?[`🔗×${hostCarry}`]:[]).join(' '); }
+function carryBadgeUpdate(){
+  const cb=document.getElementById('carryBadge'); if(!cb) return;
+  const cn=CHARACTER.combo?carryNext():carryMap, ks=Object.keys(cn);
+  const prev=carryPrev; carryPrev=Object.assign({},cn);
+  if(prev){ ks.forEach(c=>{ const was=prev[c]||0, now=cn[c]; if(now>was&&carryHold[c]==null){ carryHold[c]=was; setTimeout(()=>{ let ok=false; try{ ok=carryFly(c,was,now); }catch(e){} if(!ok){ delete carryHold[c]; try{ carryBadgeUpdate(); }catch(e){} } },40); } }); }   // 描画の途中は旗が作り直されているので、少し待ってから飛ばす
+  Object.keys(carryHold).forEach(c=>{ if(!(c in cn)) delete carryHold[c]; });
+  if(ks.length||hostCarry>0){ cb.style.display='flex'; cb.innerHTML=carryBadgeHtml(cn); } else cb.style.display='none';
+}
+function carryFly(c,was,now){
+  const cands=flags.map((f,i)=>({f,i})).filter(o=>o.f.closed&&o.f.baseCombo&&o.f.symbolColor===c).sort((a,b)=>(b.f.closeSeq||0)-(a.f.closeSeq||0));
+  const fl=cands.length?document.querySelector(`.flag[data-index="${cands[0].i}"]`):null, cb=document.getElementById('carryBadge');
+  if(!fl||!cb) return false;
+  const col=CFILL[c]||'#ffd45a'; carryHold[c]=was; { const cn0=CHARACTER.combo?carryNext():carryMap; cb.style.display='flex'; cb.innerHTML=carryBadgeHtml(cn0); }
+  fl.style.setProperty('--scf',col); fl.classList.remove('sc-flash'); void fl.offsetWidth; fl.classList.add('sc-flash'); setTimeout(()=>fl.classList.remove('sc-flash'),1000);
+  const r=fl.getBoundingClientRect(); let tx, ty; const chip=cb.querySelector(`.cb-i[data-c="${c}"]`); const tr=(chip||cb).getBoundingClientRect(); tx=tr.left+tr.width/2; ty=tr.top+tr.height/2;
+  const x1=r.left+r.width/2, y1=r.top+r.height/2, dx=tx-x1, dy=ty-y1, arc=Math.max(30,Math.min(90,Math.abs(dx)*.35));
+  const done=()=>{ delete carryHold[c]; try{ const b=document.getElementById('carryBadge'); const cn=CHARACTER.combo?carryNext():carryMap; if(b&&Object.keys(cn).length){ b.style.display='flex'; b.innerHTML=carryBadgeHtml(cn); const el=b.querySelector(`.cb-i[data-c="${c}"]`); if(el){ el.style.setProperty('--scf',col); el.classList.add('cb-pop'); setTimeout(()=>el.classList.remove('cb-pop'),700); } } playSfx('combo'); }catch(e){} };
+  try{ playSfx('combo'); }catch(e){}
+  setTimeout(()=>{ for(let k=0;k<4;k++){   // 先頭の大きい球と、あとを追う小さい光
+    const o=document.createElement('div'); o.className='sc-orb'+(k?' tail':''); const sz=k?14-k*2:26; o.style.cssText=`left:${x1-sz/2}px;top:${y1-sz/2}px;width:${sz}px;height:${sz}px;--scf:${col}`; document.body.appendChild(o);
+    const an=o.animate([{transform:'translate(0,0) scale(.4)',opacity:0},{transform:`translate(${dx*.3}px,${dy*.3-arc}px) scale(1.1)`,opacity:1,offset:.3},{transform:`translate(${dx}px,${dy}px) scale(.8)`,opacity:1}],{duration:720,delay:k*55,easing:'cubic-bezier(.5,0,.8,.6)',fill:'both'});
+    an.onfinish=()=>{ o.remove(); if(k===0) done(); }; } },260);
+  return true;
+}
 function renChanceFx(level,title,sub){   // level 1：チャンス（最初の旗が完成）／2：激アツ（つながるカードを置いた）／3：連撃成功
   try{
     document.querySelectorAll('.ren-fx').forEach(e=>e.remove());
@@ -6462,7 +6497,7 @@ function render(){
     }
   });
   const smap=CHARACTER.combo?superMults():{}, hmap=CHARACTER.combo?hostMults():{};
-  { const cb=document.getElementById('carryBadge'); if(cb){ const cn=CHARACTER.combo?carryNext():carryMap, ks=Object.keys(cn); if(ks.length||hostCarry>0){ cb.style.display='flex'; cb.innerHTML=ks.map(c=>`${miniIcon(EMBLEM[c],CFILL[c])}×${cn[c]}`).concat(hostCarry>0?[`🔗×${hostCarry}`]:[]).join(' '); } else cb.style.display='none'; } }
+  try{ carryBadgeUpdate(); }catch(e){}
   const toTrigger=[];
   const autoFc=autoForecast();
   flags.forEach((f,i)=>{
