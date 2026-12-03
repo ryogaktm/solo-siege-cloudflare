@@ -653,7 +653,7 @@ with sync_playwright() as p:
       const set=(i,cs)=>{ flags[i].cards=cs; closeCheck(i); };
       const o={}; let b0;
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',9),mk('red',1),mk('red',2)]); b0=flags[1].result.base; renSync(); o.far=!flags[1].ren&&!flags[0].ren;
-      flags[1].cards[0].value=4; renSync(); o.near=!!flags[1].ren&&!flags[0].ren&&flags[1].result.base===Math.round(b0*2)&&score>=flags[1].result.base;   // 3と4：連番。倍率は後から完成した旗（完成後に数字が変わっても有効）
+      flags[1].cards[0].value=4; renSync(); o.near=!!flags[1].ren&&!flags[0].ren&&flags[1].result.base===Math.round(b0*1.5)&&score>=flags[1].result.base;   // 3と4：連番。倍率は後から完成した旗（完成後に数字が変わっても有効）
       flags[1].cards[0].value=3; renSync(); o.same=!!flags[1].ren;
       flags[1].cards[0].value=7; renSync(); o.off=!flags[1].ren&&flags[1].result.base===b0;
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[wl(),mk('red',1),mk('red',2)]); renSync(); o.wildFirst=!flags[1].ren;
@@ -663,6 +663,8 @@ with sync_playwright() as p:
       o.order=!flags[2].ren;
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',4),mk('red',1),mk('red',6)]); set(2,[mk('red',2),mk('red',1),mk('red',2)]); set(3,[mk('red',7),mk('red',1),mk('red',2)]); renSync();   // 3→4(連撃)、6→2(途切れ)
       o.chain=!flags[0].ren&&!!flags[1].ren&&!flags[2].ren&&!flags[3].ren;
+      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',4),mk('red',1),mk('red',6)]); set(2,[mk('red',6),mk('red',1),mk('red',7)]); set(3,[mk('red',7),mk('red',1),mk('red',2)]); const rb=[1,2,3].map(i=>flags[i].rawBase); renSync(); o.esc=flags[1].renMul===1.5&&flags[2].renMul===3&&flags[3].renMul===4.5&&flags[1].result.base===Math.round(rb[0]*1.5)&&flags[2].result.base===Math.round(rb[1]*3)&&flags[3].result.base===Math.round(rb[2]*4.5);
+      flags[1].cards[0].value=9; renSync(); o.escOff=!flags[1].ren&&!flags[2].ren&&!flags[3].ren&&flags[3].result.base===rb[2];
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',4)]; flags[2].cards=[mk('red',8)]; renPreSync(); o.pre=!!flags[1].renPre&&!flags[2].renPre;
       flags[1].cards=[mk('red',4),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.okNoFail=!!flags[1].ren&&!flags[1].renFailed;
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',4)]; renPreSync(); flags[1].cards=[mk('red',9),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.fail=!flags[1].ren&&flags[1].renSt==='fail';
