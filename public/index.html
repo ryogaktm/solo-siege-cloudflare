@@ -4290,7 +4290,7 @@ function renSync(){
     if(!f.closed||!f.result){ f.ren=false; f.renMul=0; f.renSt=undefined; f.renCounted=false; return; }   // 全滅などで空になった旗
     const tm=want.get(f), w=tm!=null;
     if(w&&f.ren&&f.renMul&&f.renMul!==tm){ const nb=Math.round(f.result.base/f.renMul*tm); addScore(nb-f.result.base); f.result.base=nb; f.renMul=tm; try{ dlog('ren',{flag:fi+1,on:true,base:nb,mul:tm}); }catch(e){} }   // つながる順番が変わった：倍率を付け替える
-    else if(w&&!f.ren){ f.renFailed=false; if(!f.renCounted){ f.renCounted=true; try{ accStat.ren=(accStat.ren||0)+1; }catch(e){} } const nb=Math.round(f.result.base*tm); addScore(nb-f.result.base); f.result.base=nb; f.ren=true; f.renMul=tm; setTimeout(()=>{ try{ const nx=renNextText(); renChanceFx(3,'連撃成功！',`旗${fi+1}の攻撃力が×${tm}（${nb}）`+(nx?`　次の旗は最初が ${nx} なら×${renMulAt(renChainLen())}`:'')); }catch(e){} },150); try{ dlog('ren',{flag:fi+1,on:true,base:nb,mul:tm}); }catch(e){} }
+    else if(w&&!f.ren){ f.renFailed=false; if(!f.renCounted){ f.renCounted=true; try{ accStat.ren=(accStat.ren||0)+1; }catch(e){} } const nb=Math.round(f.result.base*tm); addScore(nb-f.result.base); f.result.base=nb; f.ren=true; f.renMul=tm; setTimeout(()=>{ try{ const nx=renNextText(); renChanceFx(3,`連撃成功！ ×${tm}`,`旗${fi+1}の攻撃力が×${tm}（${nb}）`+(nx?`　次の旗は最初が ${nx} なら×${renMulAt(renChainLen())}`:'')); }catch(e){} },150); try{ dlog('ren',{flag:fi+1,on:true,base:nb,mul:tm}); }catch(e){} }
     else if(!w&&f.ren){ const nb=Math.round(f.result.base/(f.renMul||2)); addScore(nb-f.result.base); f.result.base=nb; f.ren=false; f.renMul=0; setTimeout(()=>{ try{ bigFx('💨','連撃失敗…',`旗${fi+1}：数字が変わって、つながらなくなった`); }catch(e){} },150); try{ dlog('ren',{flag:fi+1,on:false,base:nb}); }catch(e){} }
   });
   try{   // 連撃の状態が変わった旗に、チャンス・失敗を出す（成功は上で出す）
@@ -7388,7 +7388,7 @@ function advanceToNextStage(){
   playerHp=playerHpMax; hpStock=CHARACTER.hpStock||0; monAtkMult=1; wormUp=0; plAtkMult=immortalBoost?2:1; applyWormBody(); zombieRevive=false; immortalReady=monIs('不死身の魔王'); monkQ=[]; farmerHealAt=0; wallOn=false; mummyOn=false; copyN=0; armedOn=false; stoneLeft=0; buzzTurns=0; mushDmg=1; stomach=[];  // 毎戦、体力は全回復
   startBattleGoals();
   flags.forEach(f=>{ graveyard.push(...f.cards); }); graveyard.push(...stomach); stomach=[];
-  try{ renCarryTake(); }catch(e){}
+  renCarry=null;   // 次の戦い（敵が変わる）では、連撃を引き継がない
   flags=freshFlags();
   purgeDeleted();
   activeDeck=cleanMods(activeDeck); graveyard=cleanMods(graveyard); hand=cleanMods(hand);
