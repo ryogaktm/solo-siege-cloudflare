@@ -6444,7 +6444,7 @@ function render(){
         bigResult=`<div class="flag-result-big${(inCombo||hv)?' combo-boosted':''}">
           <div class="frb-total" style="font-size:${dvFs}px">${markIcon}${displayVal}${comboTag}</div>
           <div class="frb-name">${f.result.isMonster?f.result.name:markNums(f.cards)}</div>
-          <div class="frb-grade">×${f.result.mult}${f.ren?' <span class="frb-ren">🔥連撃×${REN_MUL}</span>':(f.renPre&&!f.closed?' <span class="frb-ren">🔥連撃？</span>':'')}</div>
+          <div class="frb-grade">×${f.result.mult}${f.ren?' <span class="frb-ren">🔥連撃×'+REN_MUL+'</span>':(f.renPre&&!f.closed?' <span class="frb-ren">🔥連撃？</span>':'')}</div>
         </div>`;
       }
     }
