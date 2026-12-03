@@ -4234,7 +4234,7 @@ function renStates(){   // 完成順に、各旗の連撃の状態：start（1�
 }
 /* スーパーコンボが増えたとき：その旗がコンボの色に光り、光の球が旗からスーパーコンボの数字へ飛んで、着いたら数字が増える */
 let carryPrev=null, carryHold={};
-function carryBadgeHtml(cn){ const ks=Object.keys(cn); return ks.map(c=>`<span class="cb-i" data-c="${c}">${miniIcon(EMBLEM[c],CFILL[c])}×${carryHold[c]!=null?carryHold[c]:cn[c]}</span>`).concat(hostCarry>0?[`🔗×${hostCarry}`]:[]).join(' '); }
+function carryBadgeHtml(cn){ const ks=Object.keys(cn); return ks.map(c=>`<span class="cb-i" data-sc="${c}">${miniIcon(EMBLEM[c],CFILL[c])}×${carryHold[c]!=null?carryHold[c]:cn[c]}</span>`).concat(hostCarry>0?[`🔗×${hostCarry}`]:[]).join(' '); }
 function carryBadgeUpdate(){
   const cb=document.getElementById('carryBadge'); if(!cb) return;
   const cn=CHARACTER.combo?carryNext():carryMap, ks=Object.keys(cn);
@@ -4249,9 +4249,9 @@ function carryFly(c,was,now){
   if(!fl||!cb) return false;
   const col=CFILL[c]||'#ffd45a'; carryHold[c]=was; { const cn0=CHARACTER.combo?carryNext():carryMap; cb.style.display='flex'; cb.innerHTML=carryBadgeHtml(cn0); }
   fl.style.setProperty('--scf',col); fl.classList.remove('sc-flash'); void fl.offsetWidth; fl.classList.add('sc-flash'); setTimeout(()=>fl.classList.remove('sc-flash'),1000);
-  const r=fl.getBoundingClientRect(); let tx, ty; const chip=cb.querySelector(`.cb-i[data-c="${c}"]`); const tr=(chip||cb).getBoundingClientRect(); tx=tr.left+tr.width/2; ty=tr.top+tr.height/2;
+  const r=fl.getBoundingClientRect(); let tx, ty; const chip=cb.querySelector(`.cb-i[data-sc="${c}"]`); const tr=(chip||cb).getBoundingClientRect(); tx=tr.left+tr.width/2; ty=tr.top+tr.height/2;
   const x1=r.left+r.width/2, y1=r.top+r.height/2, dx=tx-x1, dy=ty-y1, arc=Math.max(30,Math.min(90,Math.abs(dx)*.35));
-  const done=()=>{ delete carryHold[c]; try{ const b=document.getElementById('carryBadge'); const cn=CHARACTER.combo?carryNext():carryMap; if(b&&Object.keys(cn).length){ b.style.display='flex'; b.innerHTML=carryBadgeHtml(cn); const el=b.querySelector(`.cb-i[data-c="${c}"]`); if(el){ el.style.setProperty('--scf',col); el.classList.add('cb-pop'); setTimeout(()=>el.classList.remove('cb-pop'),700); } } playSfx('combo'); }catch(e){} };
+  const done=()=>{ delete carryHold[c]; try{ const b=document.getElementById('carryBadge'); const cn=CHARACTER.combo?carryNext():carryMap; if(b&&Object.keys(cn).length){ b.style.display='flex'; b.innerHTML=carryBadgeHtml(cn); const el=b.querySelector(`.cb-i[data-sc="${c}"]`); if(el){ el.style.setProperty('--scf',col); el.classList.add('cb-pop'); setTimeout(()=>el.classList.remove('cb-pop'),700); } } playSfx('combo'); }catch(e){} };
   try{ playSfx('combo'); }catch(e){}
   setTimeout(()=>{ for(let k=0;k<4;k++){   // 先頭の大きい球と、あとを追う小さい光
     const o=document.createElement('div'); o.className='sc-orb'+(k?' tail':''); const sz=k?14-k*2:26; o.style.cssText=`left:${x1-sz/2}px;top:${y1-sz/2}px;width:${sz}px;height:${sz}px;--scf:${col}`; document.body.appendChild(o);
@@ -4273,9 +4273,9 @@ function renChanceFx(level,title,sub){   // level 1：チャンス（最初の�
 }
 function renChanceMark(){   // チャンス中の目印：画面の縁・つながる側の旗の虹色の枠
   try{
-    const on=!!renNextText(); document.body.classList.toggle('ren-chance-on',on);
+    const on=flags.some(g=>!g.closed&&g.renPre); document.body.classList.toggle('ren-chance-on',on);
     const tail=renTail(), hot=flags.map((f,i)=>({f,i})).filter(o=>!o.f.closed&&o.f.renPre).map(o=>o.i), ti=on&&tail?flags.indexOf(tail):-1;
-    flags.forEach((f,i)=>{ const el=document.querySelector(`.flag[data-index="${i}"]`); if(!el) return; el.classList.toggle('ren-hot',hot.includes(i)); el.classList.toggle('ren-tail',i===ti&&!hot.length); });
+    flags.forEach((f,i)=>{ const el=document.querySelector(`.flag[data-index="${i}"]`); if(!el) return; el.classList.toggle('ren-hot',hot.includes(i)); el.classList.remove('ren-tail'); });
   }catch(e){}
 }
 function renNextText(){   // 次の旗の最初が何ならつながるか（チャンスが続いているときだけ）
@@ -4295,7 +4295,7 @@ function renSync(){
   try{   // 連撃の状態が変わった旗に、チャンス・失敗を出す（成功は上で出す）
     const {order,st}=renStates();
     order.forEach(f=>{ const sv=st.get(f), prev=f.renSt, fi=flags.indexOf(f); if(prev===sv) return; f.renSt=sv;
-      if(sv==='start'&&prev===undefined){ const a=renLastNum(f), nx=renNextText(); if(a!=null&&nx){ renChanceFx(1,'連撃チャンス！',`次の旗の最初を ${nx} にすると、その旗が攻撃力×${renMulAt(renChainLen())}`); try{ dlog('ren_chance',{flag:fi+1,next:nx}); }catch(e){} } }
+      if(sv==='start'&&prev===undefined){ try{ dlog('ren_start',{flag:fi+1,next:renNextText()}); }catch(e){} }   // 1番目の旗が完成しただけでは、チャンスにしない（つながるカードを置いた時が連撃チャンス）
       else if(sv==='fail'&&prev!=='dead'){ const a=renLastNum(order[order.indexOf(f)-1]), b=renFirstNum(f); bigFx('💨','連撃失敗…',`旗${fi+1}：前の旗の最後（${a==null?'なし':a}）と最初（${b==null?'なし':b}）がつながらなかった`); try{ dlog('ren_fail',{flag:fi+1}); }catch(e){} }
     });
   }catch(e){}
