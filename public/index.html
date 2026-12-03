@@ -4640,10 +4640,11 @@ function updateComboLiveLines(){   // 連撃の線：つながった所は橙の
     if(txt){ const a=edge(p0,q0), b=edge(q0,p0); const tag=document.createElement('div'); tag.className='ren-beam-tag '+cls; tag.textContent=txt; tag.style.left=((a[0]+b[0])/2)+'px'; tag.style.top=((a[1]+b[1])/2)+'px'; document.body.appendChild(tag); } };   // 🔥の印は、旗と旗のすき間の真ん中に
   const visBottom=(e,r)=>{ const cx=r.left+r.width/2; for(let y=Math.min(r.bottom,innerHeight)-2;y>r.top+10;y-=5){ const t=document.elementsFromPoint(cx,y).find(n=>!n.classList.contains('combo-live-beam')&&!n.classList.contains('ren-orb')&&!n.classList.contains('ren-beam-tag')); if(t&&e.contains(t)) return y; } return r.bottom; };   // 下の帯（骨の盾など）に隠れている所は、線の端にしない
   const pt=(f,y)=>{ const e=document.querySelector(`.flag[data-index="${flags.indexOf(f)}"]`); if(!e) return null; const r=e.getBoundingClientRect(), vb=Math.min(r.bottom,visBottom(e,r)); return [r.left+r.width/2,Math.min(r.top+r.height*y,vb-12)]; };
-  const firstPt=f=>pt(f,.2), lastPt=f=>pt(f,.82);   // 前の旗の「最後のカード」から、次の旗の「最初のカード」へ（旗の中まで届く長い線）
-  order.forEach((f,k)=>{ if(st.get(f)!=='ok') return; line(k===0?orb:lastPt(order[k-1]),firstPt(f),'ren'); });   // つながった（成立）：橙の実線
+  const firstPt=f=>pt(f,.5), lastPt=f=>pt(f,.5);   // 旗の真ん中から真ん中へ
+  const route=(p,q,cls)=>{ if(!p||!q) return; if(Math.abs(p[0]-q[0])<8||Math.abs(p[1]-q[1])<8) line(p,q,cls); else { const c=[q[0],p[1]]; line(p,c,cls); line(c,q,cls); } };   // 線はまっすぐ（縦か横）。斜めの位置関係の旗は、直角に折れる
+  order.forEach((f,k)=>{ if(st.get(f)!=='ok') return; route(k===0?orb:lastPt(order[k-1]),firstPt(f),'ren'); });   // つながった（成立）：橙の実線
   const from=order.length?lastPt(order[order.length-1]):(renCarry?orb:null);
-  if(from) flags.forEach(f=>{ if(!f.closed&&f.renPre) line(from,firstPt(f),'pre'); });   // チャンス中：点線（不成立になれば消える）
+  if(from) flags.forEach(f=>{ if(!f.closed&&f.renPre) route(from,firstPt(f),'pre'); });   // チャンス中：点線（不成立になれば消える）
 }
 function deckOut(){
   if(gameEnded) return;
