@@ -4628,7 +4628,8 @@ function updateComboLiveLines(){   // 連撃の線：つながった所は橙の
   const line=(p0,q0,cls,txt)=>{ if(!p0||!q0) return; const p=p0, q=q0; const dist=Math.hypot(q[0]-p[0],q[1]-p[1]), angle=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
     const beam=document.createElement('div'); beam.className='combo-live-beam '+cls; beam.style.left=p[0]+'px'; beam.style.top=p[1]+'px'; beam.style.width=dist+'px'; beam.style.transform=`rotate(${angle}deg)`; document.body.appendChild(beam);   // 旗の前に、端から端まで全部見えるように描く（細い線なので数字はほぼ隠れない）
     if(txt){ const a=edge(p0,q0), b=edge(q0,p0); const tag=document.createElement('div'); tag.className='ren-beam-tag '+cls; tag.textContent=txt; tag.style.left=((a[0]+b[0])/2)+'px'; tag.style.top=((a[1]+b[1])/2)+'px'; document.body.appendChild(tag); } };   // 🔥の印は、旗と旗のすき間の真ん中に
-  const pt=(f,y)=>{ const e=document.querySelector(`.flag[data-index="${flags.indexOf(f)}"]`); if(!e) return null; const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height*y]; };
+  const visBottom=(e,r)=>{ const cx=r.left+r.width/2; for(let y=Math.min(r.bottom,innerHeight)-2;y>r.top+10;y-=5){ const t=document.elementsFromPoint(cx,y).find(n=>!n.classList.contains('combo-live-beam')&&!n.classList.contains('ren-orb')&&!n.classList.contains('ren-beam-tag')); if(t&&e.contains(t)) return y; } return r.bottom; };   // 下の帯（骨の盾など）に隠れている所は、線の端にしない
+  const pt=(f,y)=>{ const e=document.querySelector(`.flag[data-index="${flags.indexOf(f)}"]`); if(!e) return null; const r=e.getBoundingClientRect(), vb=Math.min(r.bottom,visBottom(e,r)); return [r.left+r.width/2,Math.min(r.top+r.height*y,vb-12)]; };
   const firstPt=f=>pt(f,.2), lastPt=f=>pt(f,.82);   // 前の旗の「最後のカード」から、次の旗の「最初のカード」へ（旗の中まで届く長い線）
   order.forEach((f,k)=>{ if(st.get(f)!=='ok') return; line(k===0?orb:lastPt(order[k-1]),firstPt(f),'ren','🔥'); });   // つながった（成立）：橙の実線
   const from=order.length?lastPt(order[order.length-1]):(renCarry?orb:null);
