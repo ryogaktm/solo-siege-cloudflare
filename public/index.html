@@ -860,6 +860,9 @@
   @keyframes rfBlink{ 0%,100%{ opacity:1; } 50%{ opacity:.75; } }
   @keyframes rfRainbow{ 0%{ box-shadow:0 0 0 2px #ff4d4d,0 0 11px #ff4d4d; border-color:#ff4d4d; } 20%{ box-shadow:0 0 0 2px #ffd23a,0 0 11px #ffd23a; border-color:#ffd23a; } 40%{ box-shadow:0 0 0 2px #4dff88,0 0 11px #4dff88; border-color:#4dff88; } 60%{ box-shadow:0 0 0 2px #4dc3ff,0 0 11px #4dc3ff; border-color:#4dc3ff; } 80%{ box-shadow:0 0 0 2px #c74dff,0 0 11px #c74dff; border-color:#c74dff; } 100%{ box-shadow:0 0 0 2px #ff4d4d,0 0 11px #ff4d4d; border-color:#ff4d4d; } }
   .combo-live-beam.ren{ height:3px; background:linear-gradient(90deg,rgba(255,170,60,.95),rgba(255,214,110,.95),rgba(255,170,60,.95)); box-shadow:0 0 8px rgba(255,150,40,.8); }
+  .combo-live-beam.pre{ height:3px; background:repeating-linear-gradient(90deg,rgba(255,214,90,.95) 0 7px,transparent 7px 13px); filter:drop-shadow(0 0 4px rgba(255,170,40,.8)); }
+  .ren-orb{ position:fixed; z-index:7; width:40px; height:40px; transform:translate(-50%,-50%); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:900; color:#3a1c00; background:radial-gradient(circle at 35% 30%,#fff6cc,#f0a820 62%,#8a4b00); border:2px solid #fff3c4; box-shadow:0 0 12px rgba(255,170,40,.9),0 0 22px rgba(255,140,30,.5); pointer-events:none; }
+  .ren-orb i{ position:absolute; top:-12px; left:50%; transform:translateX(-50%); font-style:normal; font-size:9px; letter-spacing:1px; color:#ffe9a0; text-shadow:0 0 4px #000,0 0 4px #000; white-space:nowrap; }
   .combo-live-beam.broken{ height:2px; background:repeating-linear-gradient(90deg,rgba(255,96,80,.9) 0 6px,transparent 6px 12px); }
   .ren-beam-tag{ position:fixed; z-index:6; transform:translate(-50%,-50%); font-size:12px; font-weight:900; line-height:1; padding:2px 4px; border-radius:9px; background:rgba(0,0,0,.6); pointer-events:none; }
   .ren-beam-tag.broken{ color:#ff7a68; }
@@ -1950,6 +1953,7 @@ SKFN.oath=m=>{
   const had=flags.reduce((n,f)=>n+f.cards.length,0);
   flags.forEach(f=>{ graveyard.push(...f.cards.filter(c=>c&&!c.temp&&!isEnemyCard(c)&&!isEnemyEq(c))); });   // 旗のカードは墓地へ（敵のカード・効果は消える）
   if(CHARACTER.combo) carryMap=carryNext(); scSpent={}; hostCarry=hostNext();   // 盤面で揃っていたスーパーコンボも、持ち越しに移してから更地にする（倍率は失わない）
+  try{ renCarryTake(); }catch(e){}
   flags=freshFlags(); haunt={}; score=monIs('元の身体')?SKP.growAtk*growN:0; displayedScore=score; frozenMults={}; frozenHost={}; justClosed=[]; try{ clearPf(); }catch(e){}
   atkFx.oath=true; skDone(`🌑 闇の誓い！ 旗をすべて更地にした（${had}枚）。次の一斉攻撃の攻撃力が${SKP.oath}倍になる。`);
 };
@@ -2214,7 +2218,7 @@ SKFN.dimension=m=>{
 };
 SKFN.rewind=m=>{   // 巻き戻し：waveの始まりに戻る（盤面・手札・山札・敵のターン・スーパーコンボ）
   if(!waveSnap) return hint('戻れる地点がありません。',true); if(!skPay(m)) return;
-  const q=JSON.parse(JSON.stringify(waveSnap)); flags=q.flags; hand=q.hand; activeDeck=q.activeDeck; grandDeck=q.grandDeck; graveyard=q.graveyard; enemyTurn=q.enemyTurn; enemySched=stripDisabledEv(q.enemySched||{}); carryMap=q.carryMap||{}; scSpent=q.scSpent||{}; score=q.score; displayedScore=q.score; turnCounter=q.turnCounter; hostCarry=q.hostCarry||0; poisonPenalty=q.poisonPenalty||0; haunt=q.haunt||{}; lastFi=q.lastFi;
+  const q=JSON.parse(JSON.stringify(waveSnap)); flags=q.flags; hand=q.hand; activeDeck=q.activeDeck; grandDeck=q.grandDeck; graveyard=q.graveyard; enemyTurn=q.enemyTurn; enemySched=stripDisabledEv(q.enemySched||{}); carryMap=q.carryMap||{}; renCarry=q.renCarry||null; scSpent=q.scSpent||{}; score=q.score; displayedScore=q.score; turnCounter=q.turnCounter; hostCarry=q.hostCarry||0; poisonPenalty=q.poisonPenalty||0; haunt=q.haunt||{}; lastFi=q.lastFi;
   bulletLeft=0; enemyFreeze=0; prevSnap=null; guardOn=false; guardQ=false; resetBattleRound(); try{ clearKO(); }catch(e){}
   skDone('⏪ 巻き戻し！ このwaveの始まりに戻った。（スーパーコンボも戻った）'); try{ layoutHand(true); }catch(e){}
 };
@@ -3194,13 +3198,14 @@ async function dbgShare(){
   }catch(e){ if(e&&e.name==='AbortError') return; }
   dbgDownload();
 }
+let renCarry=null;   // 連撃の持ち越し：前のwaveの最後に完成した旗の最後の数字と、連撃の長さ {num,run}
 let carryMap={}, scSpent={}, frozenMults={};   // scSpent＝この戦いで、盤面の役のコンボから払った分（次へ持ち越す数から引く）
 //  // carryMap: 色→前のwaveまでに続いているスーパーコンボの直近の倍数（役のあった色は全部持ち越し。次のwaveでその色の役が無いと消える）
 const carryTxt=()=>Object.keys(carryMap).map(c=>c[0]+'×'+carryMap[c]).join(',')||'-';
 let defendOn=false;   // 防御カード：このwaveは攻撃せず、攻撃力×2で防御する
 let usurpMul=1;   // 乗っ取り：そのwaveの敵の攻撃力（吸い取った分だけ下がる）
 let waveSnap=null;   // 巻き戻し：waveの始まりの状態
-function waveSnapTake(){ try{ waveSnap=JSON.parse(JSON.stringify({flags,hand,activeDeck,grandDeck,graveyard,enemyTurn,enemySched,carryMap,scSpent,score,turnCounter,hostCarry,poisonPenalty,haunt,lastFi})); }catch(e){ waveSnap=null; } }
+function waveSnapTake(){ try{ waveSnap=JSON.parse(JSON.stringify({flags,hand,activeDeck,grandDeck,graveyard,enemyTurn,enemySched,carryMap,renCarry,scSpent,score,turnCounter,hostCarry,poisonPenalty,haunt,lastFi})); }catch(e){ waveSnap=null; } }
 let scarfWorst=0, scarfAt=Date.now(), scarfN=0;   // 時のスカーフ：このwaveで一番遅かったターンの段階（0=まだ/1=3秒/2=5秒/3=10秒/4=超過）
 function scarfTier(sec){ return sec<=3?1:sec<=5?2:sec<=10?3:4; }
 function scarfRestart(){ scarfAt=Date.now(); }
@@ -3744,7 +3749,7 @@ function init(){
   activeDeck=[]; hand=[]; deckUids=new Set();
   grandDeck.forEach(c=>{ c.inDeck=false; });
   buildStartDecks();
-  flags=freshFlags();
+  renCarry=null; flags=freshFlags();
   addWaveCurses();
   document.getElementById('bestTotalStat').textContent=rk(bestTotal);
   document.getElementById('topCharName').textContent=CHARACTER.name;
@@ -4198,11 +4203,20 @@ function renNumOf(c){ if(!c||c.voided||c.kind!=='troop') return null; const v=+c
 function renFirstNum(f){ const c=f.cards[0]; return renIsWild(c)?null:renNumOf(c); }
 function renLastNum(f){ for(let i=f.cards.length-1;i>=0;i--){ const c=f.cards[i]; if(renIsWild(c)) continue; return renNumOf(c); } return null; }
 function renLink(a,b){ const x=renLastNum(a), y=renFirstNum(b); return x!=null&&y!=null&&Math.abs(x-y)<=1; }
-function renRuns(){   // 完成順に見て、前の旗とつながれば連撃が続く（×1.5・×3…）。つながらなければ、その旗から数え直す（直前に完成した旗が、いつでも次の基準）
-  const order=flags.filter(f=>f.closed&&f.result&&f.closeSeq!=null).sort((a,b)=>a.closeSeq-b.closeSeq), st=new Map(), mul=new Map(); let run=0, maxRun=0;
-  order.forEach((f,i)=>{ if(i===0){ run=1; st.set(f,'start'); } else if(renLink(order[i-1],f)){ run++; st.set(f,'ok'); mul.set(f,renMulAt(run-1)); } else { run=1; st.set(f,'fail'); } if(run>maxRun) maxRun=run; });
+function renRuns(){   // 完成順に見て、前の旗（最初の旗は、前のwaveから持ち越した数字）とつながれば連撃が続く（×1.5・×3…）。つながらなければ、その旗から数え直す
+  const order=flags.filter(f=>f.closed&&f.result&&f.closeSeq!=null).sort((a,b)=>a.closeSeq-b.closeSeq), st=new Map(), mul=new Map(); let run=renCarry?renCarry.run:0, maxRun=run;
+  order.forEach((f,i)=>{
+    let linked=null;
+    if(i>0) linked=renLink(order[i-1],f); else if(renCarry){ const b=renFirstNum(f); linked=b!=null&&Math.abs(renCarry.num-b)<=1; }
+    if(linked===null){ run=1; st.set(f,'start'); }
+    else if(linked){ run++; st.set(f,'ok'); mul.set(f,renMulAt(run-1)); }
+    else { run=1; st.set(f,'fail'); }
+    if(run>maxRun) maxRun=run;
+  });
   return {order,st,mul,run,maxRun};
 }
+function renBaseNum(){ const o=renRuns().order; if(o.length) return renLastNum(o[o.length-1]); return renCarry?renCarry.num:null; }   // 次の旗につなげる相手の数字
+function renCarryTake(){ const r=renRuns(); if(!r.order.length) return; const n=renLastNum(r.order[r.order.length-1]); renCarry=n!=null?{num:n,run:r.run}:null; }   // waveが変わる直前：最後に完成した旗の最後の数字を持ち越す
 function renWanted(){
   const r=renRuns(), want=new Map();
   r.mul.forEach((m,f)=>{ if(!f.negated&&f.result.base>0) want.set(f,m); });   // 倍率がかかるのは、つながった側（後から完成した旗）
@@ -4210,11 +4224,11 @@ function renWanted(){
 }
 function renTail(){ const o=renRuns().order; return o.length?o[o.length-1]:null; }   // いちばん最後に完成した旗＝次につなげる相手
 function renPreSync(){   // つながるカードを置いた瞬間の予告（役が揃わなければ不発）
-  const tail=renTail();
+  const base=renBaseNum();
   flags.forEach((f,fi)=>{
     if(f.closed){ return; }
     let ok=false;
-    if(tail&&f.cards.length>=1){ const a=renLastNum(tail), b=renFirstNum(f); ok=a!=null&&b!=null&&Math.abs(a-b)<=1; }
+    if(base!=null&&f.cards.length>=1){ const b=renFirstNum(f); ok=b!=null&&Math.abs(base-b)<=1; }
     if(ok&&!f.renPre){ f.renPre=true; try{ renChanceFx(2,'連撃チャンス！！',`旗${fi+1}：この旗の役が揃うと攻撃力×${renMulAt(renChainLen())}`); }catch(e){} try{ dlog('ren_pre',{flag:fi+1}); }catch(e){} }
     else if(!ok&&f.renPre){ f.renPre=false; if(!f.closed&&f.cards.length){ try{ hint(`💨 旗${fi+1}の連撃チャンスが消えた`,true); }catch(e){} } }
   });
@@ -4241,7 +4255,7 @@ function renChanceMark(){   // チャンス中の目印：画面の縁・つな�
   }catch(e){}
 }
 function renNextText(){   // 次の旗の最初が何ならつながるか（チャンスが続いているときだけ）
-  const t=renTail(); if(!t||!flags.some(g=>!g.closed)) return ''; const a=renLastNum(t); if(a==null) return '';
+  const a=renBaseNum(); if(a==null||!flags.some(g=>!g.closed)) return '';
   return `${a-1}・${a}・${a+1}`;
 }
 function renSync(){
@@ -4584,24 +4598,20 @@ function drawComboBeam(elA, elB, count){
   requestAnimationFrame(()=>label.classList.add('show'));
   setTimeout(()=>{ beam.remove(); label.remove(); }, 2200);
 }
-function updateComboLiveLines(){   // 旗どうしを結ぶ線：連撃でつながった旗（完成順）を橙の線、つながらなかったところには引かない（途切れても、直前に完成した旗が次の基準になる）
-  document.querySelectorAll('.combo-live-beam,.ren-beam-tag').forEach(el=>el.remove());
-  let rs; try{ rs=renStates(); }catch(e){ return; }
-  const {order,st}=rs; if(order.length<2) return;
-  for(let k=1;k<order.length;k++){
-    const sv=st.get(order[k]); if(sv!=='ok') continue;   // つながらなかったところには線を引かない（つながっていないのが普通）
-    const eA=document.querySelector(`.flag[data-index="${flags.indexOf(order[k-1])}"]`), eB=document.querySelector(`.flag[data-index="${flags.indexOf(order[k])}"]`);
-    if(!eA||!eB) continue;
-    const rA=eA.getBoundingClientRect(), rB=eB.getBoundingClientRect();
-    const x1=rA.left+rA.width/2, y1=rA.top+rA.height/2, x2=rB.left+rB.width/2, y2=rB.top+rB.height/2;
-    const dist=Math.hypot(x2-x1,y2-y1), angle=Math.atan2(y2-y1,x2-x1)*180/Math.PI;
-    const beam=document.createElement('div');
-    beam.className='combo-live-beam '+(sv==='ok'?'ren':'broken');
-    beam.style.left=x1+'px'; beam.style.top=y1+'px'; beam.style.width=dist+'px'; beam.style.transform=`rotate(${angle}deg)`;
-    document.body.appendChild(beam);
-    const tag=document.createElement('div'); tag.className='ren-beam-tag '+(sv==='ok'?'ren':'broken'); tag.textContent=sv==='ok'?'🔥':'✕';
-    tag.style.left=((x1+x2)/2)+'px'; tag.style.top=((y1+y2)/2)+'px'; document.body.appendChild(tag);
-  }
+function updateComboLiveLines(){   // 連撃の線：つながった所は橙の実線、チャンス中（つながるカードを置いた旗）は点線。前のwaveから持ち越した数字は、盤面の真ん中の丸
+  document.querySelectorAll('.combo-live-beam,.ren-beam-tag,.ren-orb').forEach(el=>el.remove());
+  let rs; try{ rs=renRuns(); }catch(e){ return; }
+  const {order,st}=rs, els=[...document.querySelectorAll('.flag[data-index]')]; if(!els.length) return;
+  const rects=els.map(e=>e.getBoundingClientRect()), L=Math.min(...rects.map(r=>r.left)), R=Math.max(...rects.map(r=>r.right)), T=Math.min(...rects.map(r=>r.top)), B=Math.max(...rects.map(r=>r.bottom));
+  const cen=f=>{ const e=document.querySelector(`.flag[data-index="${flags.indexOf(f)}"]`); if(!e) return null; const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; };
+  const orb=[(L+R)/2,(T+B)/2];
+  if(renCarry){ const o=document.createElement('div'); o.className='ren-orb'; o.style.left=orb[0]+'px'; o.style.top=orb[1]+'px'; o.innerHTML=`<i>連撃</i>${renCarry.num}`; document.body.appendChild(o); }
+  const line=(p,q,cls,txt)=>{ if(!p||!q) return; const dist=Math.hypot(q[0]-p[0],q[1]-p[1]), angle=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
+    const beam=document.createElement('div'); beam.className='combo-live-beam '+cls; beam.style.left=p[0]+'px'; beam.style.top=p[1]+'px'; beam.style.width=dist+'px'; beam.style.transform=`rotate(${angle}deg)`; document.body.appendChild(beam);
+    if(txt){ const tag=document.createElement('div'); tag.className='ren-beam-tag '+cls; tag.textContent=txt; tag.style.left=((p[0]+q[0])/2)+'px'; tag.style.top=((p[1]+q[1])/2)+'px'; document.body.appendChild(tag); } };
+  order.forEach((f,k)=>{ if(st.get(f)!=='ok') return; line(k===0?orb:cen(order[k-1]),cen(f),'ren','🔥'); });   // つながった（成立）：橙の実線
+  const from=order.length?cen(order[order.length-1]):(renCarry?orb:null);
+  if(from) flags.forEach(f=>{ if(!f.closed&&f.renPre) line(from,cen(f),'pre'); });   // チャンス中：点線（不成立になれば消える）
 }
 function deckOut(){
   if(gameEnded) return;
@@ -7270,6 +7280,7 @@ function advanceWaveAttempt(){
   const frozenKeep=flags.map((f,i)=>(f.frz>=2&&f.closed&&f.result)?[i,f]:null).filter(Boolean);   // 氷漬け：凍った旗は次のwaveも残る
   score=monIs('元の身体')?SKP.growAtk*growN:0; displayedScore=score; resetBattleRound(); try{ accStat.turn0=turnCounter; }catch(e){}   // 体質「成長」の元の攻撃力は、次のwaveでも残る   // 20ターンボーナスは1回の攻撃（wave）の中で仕留めた時だけ：攻撃が終わるたびに数え直す
   flags.forEach(f=>{ if(frozenKeep.some(x=>x[1]===f)) return; graveyard.push(...f.cards); }); graveyard.push(...stomach); stomach=[];
+  try{ renCarryTake(); }catch(e){}
   flags=freshFlags();
   frozenKeep.forEach(([i,f])=>{ f.frz=1; flags[i]=f; score+=f.result.base||0; });
   purgeDeleted();
@@ -7327,6 +7338,7 @@ function advanceToNextStage(){
   playerHp=playerHpMax; hpStock=CHARACTER.hpStock||0; monAtkMult=1; wormUp=0; plAtkMult=immortalBoost?2:1; applyWormBody(); zombieRevive=false; immortalReady=monIs('不死身の魔王'); monkQ=[]; farmerHealAt=0; wallOn=false; mummyOn=false; copyN=0; armedOn=false; stoneLeft=0; buzzTurns=0; mushDmg=1; stomach=[];  // 毎戦、体力は全回復
   startBattleGoals();
   flags.forEach(f=>{ graveyard.push(...f.cards); }); graveyard.push(...stomach); stomach=[];
+  try{ renCarryTake(); }catch(e){}
   flags=freshFlags();
   purgeDeleted();
   activeDeck=cleanMods(activeDeck); graveyard=cleanMods(graveyard); hand=cleanMods(hand);
@@ -9766,7 +9778,7 @@ function saveGame(force){
     if(document.getElementById('appRoot').style.display==='none') return;
     const nmOf=i=>(i>=0&&WAVES[i])?WAVES[i].baseId:null;
     const st={v:1, lad:8, gn:growN, pk:pocket, gu:gloveUsed, lu:lanternUsed, hb:hpBonus, topUsed, hpStock, plAtkMult, ib:immortalBoost, autoQ, autoSeq, bashDmg, bashRateNow, bashHist, bashRateHist, nm:[nmOf(stageIndex),nmOf(lastDefeatedIdx),nmOf(nextStageIdx),Array.from(foughtIdx).map(nmOf)], mon:(possessOrig?possessOrig.mon:CHARACTER.mon)||null, mon2:(possessOrig?possessOrig.mon2:CHARACTER.mon2)||null, mon3:(possessOrig?possessOrig.mon3:CHARACTER.mon3)||null, intro:[introOn,introAdv], battleNo, lastDefeatedIdx, nextStageIdx, ch:CHARACTER.id, stageIndex, waveAttempt, bossHp, playerHp, playerHpMax, monAtkMult, wormUp, buzzTurns, fought:Array.from(foughtIdx), enemyTurn, poisonPenalty, poisonPer, enemySched, prevSnap, lastFi,
-      score, totalScore, carryMap, scSpent, haunt, hostCarry, carryDamage, lastPower, powerHist, coinUsed, spec:(slotStash?Object.assign({},spec,{mon:slotStash.n,[slotStash.key||'mon2']:spec.mon}):spec), guardOn, defendOn, freeShuffles, handSlotBonus, prep:inPrep, win:(force||(bossHp<=0&&!inPrep))?1:0, lastDealt, lg:(typeof lgExport==='function'?lgExport():null), acc:{slb:accSlotBonus, fz:gameFuse,so:shopOnce,hb:hpBonus,spk:specBonusK,spp:specProg,ast:accStat,spn:specPlusBought,sb:shopBought,glass:hpGlassSave,cond:accCond,panel,deckOffer,gold,sold:[...soldIds],shop:shopStock,stat:accStat,sealed:sealedCards,owned:accOwned,eq:accEq,seq:accSeq,deleted:[...deletedUids],colors:GAME_COLORS.slice()}, turnCounter, totalWaves, immortalKills,
+      score, totalScore, carryMap, renCarry, scSpent, haunt, hostCarry, carryDamage, lastPower, powerHist, coinUsed, spec:(slotStash?Object.assign({},spec,{mon:slotStash.n,[slotStash.key||'mon2']:spec.mon}):spec), guardOn, defendOn, freeShuffles, handSlotBonus, prep:inPrep, win:(force||(bossHp<=0&&!inPrep))?1:0, lastDealt, lg:(typeof lgExport==='function'?lgExport():null), acc:{slb:accSlotBonus, fz:gameFuse,so:shopOnce,hb:hpBonus,spk:specBonusK,spp:specProg,ast:accStat,spn:specPlusBought,sb:shopBought,glass:hpGlassSave,cond:accCond,panel,deckOffer,gold,sold:[...soldIds],shop:shopStock,stat:accStat,sealed:sealedCards,owned:accOwned,eq:accEq,seq:accSeq,deleted:[...deletedUids],colors:GAME_COLORS.slice()}, turnCounter, totalWaves, immortalKills,
       activeDeck:(pending&&pending.scout&&pending.used)?activeDeck.concat(hand.filter(c=>(pending.drawn||[]).includes(c.uid)).reverse()):activeDeck, grandDeck, hand:(pending&&pending.scout&&pending.used)?[...hand.filter(c=>!(pending.drawn||[]).includes(c.uid)).slice(0,pending.handIdx),pending.used,...hand.filter(c=>!(pending.drawn||[]).includes(c.uid)).slice(pending.handIdx)]:(pending&&pending.type==='replace_select'&&pending.used)?[...hand.slice(0,pending.handIdx),pending.used,...hand.slice(pending.handIdx)]:hand, flags, graveyard, stomach, pendingRewardCards, deckUids:[...deckUids], closeSeqCounter, uidN, FLAG_COUNT, victory};
     localStorage.setItem(SAVE_KEY, JSON.stringify(st));
   }catch(e){}
@@ -9811,7 +9823,7 @@ function resumeGame(){
   foughtIdx=new Set((st.lad===8&&Array.isArray(st.fought))?st.fought:[stageIndex]);
   growN=st.gn||0; pocket=st.pk||null; gloveUsed=st.gu||0; lanternUsed=!!st.lu; hpBonus=st.hb||0; waveAttempt=st.waveAttempt; bossHp=st.bossHp; displayedBossHp=st.bossHp; playerHp=st.playerHp; playerHpMax=st.playerHpMax; monAtkMult=st.monAtkMult||1; wormUp=st.wormUp||0; buzzTurns=st.buzzTurns||0; topUsed=!!st.topUsed; hpStock=st.hpStock||0; plAtkMult=st.plAtkMult||1; immortalBoost=!!st.ib; autoQ=st.autoQ||{}; autoSeq=st.autoSeq||0; bashDmg=st.bashDmg||DIS_PARAM.bashBase; bashRateNow=(st.bashRateNow>0)?st.bashRateNow:DIS_PARAM.bashRate; bashHist=Array.isArray(st.bashHist)&&st.bashHist.length?st.bashHist:[bashDmg]; bashRateHist=Array.isArray(st.bashRateHist)&&st.bashRateHist.length?st.bashRateHist:[bashRateNow];
   enemyTurn=st.enemyTurn; poisonPenalty=st.poisonPenalty; poisonPer=st.poisonPer; enemySched=stripDisabledEv(st.enemySched||{}); prevSnap=st.prevSnap; lastFi=st.lastFi;
-  score=st.score; displayedScore=st.score; totalScore=st.totalScore; haunt=st.haunt||{}; scSpent=st.scSpent||{}; carryMap=st.carryMap||(st.carryColor&&st.carryCount?{[st.carryColor]:st.carryCount+1}:{}); carryDamage=st.carryDamage; hostCarry=st.hostCarry||0;
+  score=st.score; displayedScore=st.score; totalScore=st.totalScore; haunt=st.haunt||{}; scSpent=st.scSpent||{}; renCarry=st.renCarry||null; carryMap=st.carryMap||(st.carryColor&&st.carryCount?{[st.carryColor]:st.carryCount+1}:{}); carryDamage=st.carryDamage; hostCarry=st.hostCarry||0;
   { const ac=st.acc||{}; accSlotBonus=ac.slb||0; shopOnce=ac.so||{}; gameFuse=!!ac.fz; ACC_SLOTS=((CHARACTER&&(CHARACTER.mon==='ミジンコ'||CHARACTER.mon==='ミジンコリーダー'))?0:3)+accSlotBonus; deckOffer=ac.deckOffer||null; gold=ac.gold||0; soldIds=new Set(ac.sold||[]); shopStock=ac.shop||[]; accStat=Object.assign(blankBattleStat(),ac.stat||{}); accCond=Object.assign({n:0,cur:null,picks:0,used:[],ok:[],special:0},ac.cond||{}); panel=ac.panel||null; hpGlassSave=ac.glass||null; hpBonus=ac.hb||0; specBonusK=ac.spk||{}; specProg=ac.spp||{}; accStat=Object.assign(blankBattleStat(),ac.ast||{}); specPlusBought=ac.spn||0; shopBought=!!ac.sb; sealedCards=ac.sealed||[]; accOwned=(ac.owned||[]).filter(o=>accDef(o.id)); accEq=(ac.eq||[]).filter(a=>accOwned.some(o=>o.aid===a)).slice(0,ACC_SLOTS); accSeq=ac.seq||1; deletedUids=new Set(ac.deleted||[]); GAME_COLORS.length=0; (ac.colors||ALL_GAME_COLORS).forEach(c=>GAME_COLORS.push(c)); }
   spec=Object.assign({beg:0,punch:0,guard:0,cure:0,shuffle:0,bullet:0,mon:0,mon2:0,mon3:0},st.spec||{}); guardOn=st.guardOn; defendOn=!!st.defendOn; freeShuffles=st.freeShuffles; handSlotBonus=st.handSlotBonus; turnCounter=st.turnCounter; totalWaves=st.totalWaves; immortalKills=st.immortalKills;
   activeDeck=st.activeDeck; grandDeck=st.grandDeck; hand=st.hand; flags=st.flags; graveyard=st.graveyard; stomach=st.stomach||[]; pendingRewardCards=st.pendingRewardCards||[];

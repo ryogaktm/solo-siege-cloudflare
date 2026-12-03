@@ -681,7 +681,13 @@ with sync_playwright() as p:
       o.w0=flags[1].renSt==='fail'&&flags[2].renSt==='ok'&&!!flags[2].ren;
       score-=flags[1].result.base; flags[1].cards=[]; flags[1].closed=false; flags[1].result=null; renSync();   // 2番目の旗を全滅で消す → 3番目の旗が2番目になる
       o.w1=!!flags[2].ren&&flags[2].renSt==='ok'&&flags[1].renSt===undefined;
-      render(); updateComboLiveLines(); o.badge=document.querySelectorAll('.ord-badge').length===2&&document.querySelectorAll('.combo-live-beam.ren').length===1; return o}""")
+      render(); updateComboLiveLines(); o.badge=document.querySelectorAll('.ord-badge').length===2&&document.querySelectorAll('.combo-live-beam.ren').length===1;
+      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',4),mk('red',1),mk('red',6)]); renSync(); renCarryTake(); o.carry=!!renCarry&&renCarry.num===6&&renCarry.run===2;   // waveをまたぐ：最後の数字（6）と連撃の長さ（2）を持ち越す
+      flags=freshFlags(); flags[0].cards=[mk('red',7)]; flags[1].cards=[mk('red',6)]; flags[2].cards=[mk('red',1)]; renPreSync(); render(); updateComboLiveLines();
+      o.carryPre=!!flags[0].renPre&&!!flags[1].renPre&&!flags[2].renPre&&!!document.querySelector('.ren-orb')&&document.querySelectorAll('.combo-live-beam.pre').length===2;   // チャンスの旗の数だけ点線
+      flags[0].cards=[mk('red',9)]; renPreSync(); render(); updateComboLiveLines(); o.preGone=document.querySelectorAll('.combo-live-beam.pre').length===1;   // 不成立になったら消える
+      flags[1].cards=[mk('red',6),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.carryMul=!!flags[1].ren&&flags[1].renMul===3;   // 持ち越した連撃（長さ2）に続いて、×3
+      renCarry=null; return o}""")
     check('連撃：完成順に隣どうしで、最後の数字と次の旗の最初の数字が同数か連番なら2倍（途切れたら止まる・インフィニティの扱い・完成後の数字変更も有効）',all(r.values()),r)
     b.close()
 print('FAILED' if fails else 'ALL OK',len(fails)); sys.exit(1 if fails else 0)
