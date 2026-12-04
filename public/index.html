@@ -4227,8 +4227,9 @@ const REN_STEP=1.5;   // 連撃の倍率：つながった順に ×1.5・×3・�
 const renMulAt=k=>Math.round(REN_STEP*k*100)/100;
 const renIsWild=c=>{ try{ return c.kind==='wild'||isWildCard(c); }catch(e){ return false; } };
 function renNumOf(c){ if(!c||c.voided||c.kind!=='troop') return null; const v=+c.value; return isNaN(v)?null:v; }
-function renFirstNum(f){ const c=f.cards[0]; return renIsWild(c)?null:renNumOf(c); }
-function renLastNum(f){ for(let i=f.cards.length-1;i>=0;i--){ const c=f.cards[i]; if(renIsWild(c)) continue; return renNumOf(c); } return null; }
+function renFirstNum(f){ return renNumOf2(f.cards[0]); }
+function renLastNum(f){ return renNumOf2(f.cards[f.cards.length-1]); }
+function renNumOf2(c){ return renIsWild(c)?8:renNumOf(c); }   // ♾️は画面に出ている点数の8として数える
 function renLink(a,b){ const x=renLastNum(a), y=renFirstNum(b); return x!=null&&y!=null&&Math.abs(x-y)<=1; }
 function renRuns(){   // 完成順に見て、前の旗（最初の旗は、前のwaveから持ち越した数字）とつながれば連撃が続く（×1.5・×3…）。つながらなければ、その旗から数え直す
   const order=flags.filter(f=>f.closed&&f.result&&f.closeSeq!=null).sort((a,b)=>a.closeSeq-b.closeSeq), st=new Map(), mul=new Map(); let run=renCarry?renCarry.run:0, maxRun=run;
@@ -6562,7 +6563,7 @@ function render(){
         const dvLen=String(displayVal).length, dvFs=dvLen<=4?32:dvLen===5?27:dvLen===6?23:dvLen===7?20:17;
         const comboTag = inCombo ? `<span class="frb-combo-tag">SUPER ×${Math.round(sm*100)/100}</span>` : (hv ? `<span class="frb-combo-tag">×${Math.round(hv*100)/100}</span>` : ((CHARACTER.combo && f.baseCombo && f.symbolColor) ? `<span class="frb-combo-tag">SUPER ×1</span>` : ''));   // 役が一個だけ揃った時も、コンボ×1として表示する（倍率は変わらない）
         let ordB=''; try{ const rs=renStates(), oi=rs.order.indexOf(f); if(oi>=0) ordB=`<div class="ord-badge ${rs.st.get(f)}">${oi+1}</div>`; }catch(e){}   // 完成した順番（連撃は、この番号の順につながる）
-        const renNx=(f.closed&&f===renTail()&&renNextText())?renNextText().replace(/^(\d+)・\d+・(\d+)$/,'$1〜$2'):'';
+        const renNx='';
         const renCorner=f.ren?`<div class="frb-ren-corner"><span class="frb-ren">🔥連撃×${f.renMul||renMulAt(1)}</span></div>`:'';   // 連撃の字は、旗の四隅（旗の位置に合わせて）
         bigResult=ordB+renCorner+`<div class="flag-result-big${(inCombo||hv)?' combo-boosted':''}">
           <div class="frb-total" style="font-size:${dvFs}px">${markIcon}${displayVal}${comboTag}</div>
