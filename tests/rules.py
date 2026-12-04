@@ -656,9 +656,9 @@ with sync_playwright() as p:
       flags[1].cards[0].value=4; renSync(); o.near=!!flags[1].ren&&!flags[0].ren&&flags[1].result.base===Math.round(b0*1.5)&&score>=flags[1].result.base;   // 3と4：連番。倍率は後から完成した旗（完成後に数字が変わっても有効）
       flags[1].cards[0].value=3; renSync(); o.same=!!flags[1].ren;
       flags[1].cards[0].value=7; renSync(); o.off=!flags[1].ren&&flags[1].result.base===b0;
-      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[wl(),mk('red',1),mk('red',2)]); renSync(); o.wildFirst=!flags[1].ren;
-      reset(); set(0,[mk('red',5),mk('blue',6),wl()]); set(1,[mk('red',7),mk('red',1),mk('red',2)]); renSync(); o.wildLast=!!flags[1].ren;
-      reset(); set(0,[wl(),wl(),wl()]); set(1,[mk('red',8),mk('red',1),mk('red',2)]); renSync(); o.allWild=!!flags[1].ren;   /* ♾️は8として数える */
+      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[wl(),mk('red',1),mk('red',2)]); renSync(); o.wildFirst=!!flags[1].ren;   /* ♾️は役に合わせて3になり、前の旗の最後(3)とつながる */
+      reset(); set(0,[mk('red',5),mk('blue',6),wl()]); set(1,[mk('red',7),mk('red',1),mk('red',2)]); renSync(); o.wildLast=!!flags[1].ren;   o.wildRv=!!(flags[0].cards[2].rv&&flags[0].cards[2].rv.value===7&&flags[0].cards[2].rv.color==="red"); 
+      reset(); set(0,[wl(),wl(),wl()]); set(1,[mk('red',10),mk('red',1),mk('red',2)]); renSync(); o.allWild=!!flags[1].ren;   /* 全部♾️は8・9・10のウェッジになり、最後は10 */   /* ♾️は8として数える */
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(2,[mk('red',9),mk('red',1),mk('red',2)]); set(1,[mk('red',6),mk('red',1),mk('red',2)]); renSync();   // 完成順：旗0→旗2→旗1。旗0の最後3と旗2の最初9は不一致
       o.order=!flags[2].ren;
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',4),mk('red',1),mk('red',6)]); set(2,[mk('red',2),mk('red',1),mk('red',2)]); set(3,[mk('red',7),mk('red',1),mk('red',2)]); renSync();   // 3→4(連撃)、6→2(途切れ)

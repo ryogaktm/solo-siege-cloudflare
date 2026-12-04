@@ -613,6 +613,7 @@
   .yellow .corner, .yellow .name{ color:#a9871a; } .green .corner, .green .name{ color:#2f8a4e; }
   .blue .corner, .blue .name{ color:#2a63a8; } .purple .corner, .purple .name{ color:#6d44a6; }
 
+  .pcard.wild-as .wa-mark{ position:absolute; left:50%; bottom:1px; transform:translateX(-50%); font-size:calc(var(--slot-w,60px)*.3); font-weight:900; line-height:1; text-shadow:0 0 3px #000,0 0 3px #000; }
   .pcard.wild{ background:linear-gradient(160deg, #3b2f14 0%, #241b0a 60%, #120c04 100%); color:var(--gold); }
   .pcard.wild::before{ border-color:rgba(226,192,106,.4); }
   .pcard.wild .corner{ color:var(--gold); }
@@ -1609,13 +1610,13 @@ function miniIcon(pathHtml, fill){
 function markNums(cards){
   return (cards||[]).map(c=>{
     if(c.kind==='troop') return `<span class="mn">${miniIcon(EMBLEM[c.color],CFILL[c.color])}${val(c)}</span>`;
-    if(c.kind==='wild') return `<span class="mn">${miniIcon(EMBLEM.wild,wildColor(c))}${val(c)}</span>`;
+    if(c.kind==='wild') return c.rv&&CFILL[c.rv.color]?`<span class="mn">${miniIcon(EMBLEM[c.rv.color],CFILL[c.rv.color])}${c.rv.value}<span style="font-size:.7em;color:${wildColor(c)}">♾️</span></span>`:`<span class="mn">${miniIcon(EMBLEM.wild,wildColor(c))}${val(c)}</span>`;
     return '';
   }).join('');
 }
 function cardShortLabel(c){
   if(c.kind==='troop') return `<span class="cl-item">${miniIcon(EMBLEM[c.color],CFILL[c.color])}${c.value}</span>`;
-  if(c.kind==='wild') return `<span class="cl-item">${miniIcon(EMBLEM.wild,wildColor(c))}8</span>`;
+  if(c.kind==='wild') return c.rv&&CFILL[c.rv.color]?`<span class="cl-item">${miniIcon(EMBLEM[c.rv.color],CFILL[c.rv.color])}${c.rv.value}<span style="font-size:.7em;color:${wildColor(c)}">♾️</span></span>`:`<span class="cl-item">${miniIcon(EMBLEM.wild,wildColor(c))}8</span>`;
   if(c.kind==='monster'){
     if(c.sub==='combined') return `<span class="cl-item">${miniIcon(EMBLEM[c.color],CFILL[c.color])}${eqv(c.value)}</span>`;
     if(c.sub==='number') return `<span class="cl-item">${miniIcon(EMBLEM.sword,'#e07a9a')}${eqv(c.value)}</span>`;
@@ -4227,11 +4228,27 @@ const REN_STEP=1.5;   // 連撃の倍率：つながった順に ×1.5・×3・�
 const renMulAt=k=>Math.round(REN_STEP*k*100)/100;
 const renIsWild=c=>{ try{ return c.kind==='wild'||isWildCard(c); }catch(e){ return false; } };
 function renNumOf(c){ if(!c||c.voided||c.kind!=='troop') return null; const v=+c.value; return isNaN(v)?null:v; }
+/* ♾️は、旗の役が決まった時点で、その役を成立させる数字とマークに化ける（c.rv に入れて表示と連撃に使う。点数は8のまま）。旗が空になる・戦いが終わると元のカードに戻る */
+function wildResolve(f){
+  const wi=[], reals=[];
+  f.cards.forEach((c,i)=>{ if(c&&isWildCard(c)) wi.push(i); else if(c&&c.kind==='troop'&&!c.voided) reals.push(c); });
+  if(!wi.length) return;
+  const name=f.result&&f.result.name, vals=reals.map(c=>+c.value);
+  let nums=wi.map(()=>8);
+  if(name==='ウェッジ'||name==='スカーミッシュ'){   // 連番：3つ連続になるように、足りない数字を入れる（いちばん大きい並びを選ぶ）
+    for(let st=8;st>=1;st--){ const set=[st,st+1,st+2]; if(vals.every(v=>set.includes(v))){ const rest=set.filter(v=>!vals.includes(v)); nums=wi.map((_,k)=>rest[k]!=null?rest[k]:set[2]); break; } }
+  } else if(name==='ロイヤルファランクス'||name==='ファランクス'){ if(vals.length) nums=wi.map(()=>vals[0]); }
+  let col=null;
+  if(name==='ウェッジ'||name==='ロイヤルファランクス'||name==='バタリオン'){ const sets=reals.map(cardColors); if(sets.length){ const cm=sets[0].filter(x=>sets.every(st=>st.includes(x))); col=cm[0]||null; } }
+  if(!col) col=reals.length?reals[0].color:null;
+  wi.forEach((i,k)=>{ const c=f.cards[i]; c.rv={value:nums[k],color:col||(isDariusCard(c)?'red':'blue')}; });
+}
+function wildSync(){ try{ flags.forEach(f=>{ if(f.closed&&f.result&&!f.result.isMonster) wildResolve(f); else f.cards.forEach(c=>{ if(c&&c.rv) delete c.rv; }); }); }catch(e){} }
 function renFirstNum(f){ return renNumOf2(f.cards[0]); }
 function renLastNum(f){ return renNumOf2(f.cards[f.cards.length-1]); }
-function renNumOf2(c){ return renIsWild(c)?8:renNumOf(c); }   // ♾️は画面に出ている点数の8として数える
+function renNumOf2(c){ return renIsWild(c)?(c.rv?c.rv.value:8):renNumOf(c); }   // ♾️は画面に出ている点数の8として数える
 function renLink(a,b){ const x=renLastNum(a), y=renFirstNum(b); return x!=null&&y!=null&&Math.abs(x-y)<=1; }
-function renRuns(){   // 完成順に見て、前の旗（最初の旗は、前のwaveから持ち越した数字）とつながれば連撃が続く（×1.5・×3…）。つながらなければ、その旗から数え直す
+function renRuns(){ wildSync();   // 完成順に見て、前の旗（最初の旗は、前のwaveから持ち越した数字）とつながれば連撃が続く（×1.5・×3…）。つながらなければ、その旗から数え直す
   const order=flags.filter(f=>f.closed&&f.result&&f.closeSeq!=null).sort((a,b)=>a.closeSeq-b.closeSeq), st=new Map(), mul=new Map(); let run=renCarry?renCarry.run:0, maxRun=run;
   order.forEach((f,i)=>{
     let linked=null;
@@ -6043,10 +6060,17 @@ function paintCard(d, c, mini){
       d.innerHTML=`<div class="corner">${miniIcon(EMBLEM[c.color],CFILL[c.color])}${val(c)}</div><div class="emblem"><svg viewBox="0 0 100 100" fill="${CFILL[c.color]}" stroke="${CFILL[c.color]}">${EMBLEM[c.color]}</svg></div>`;
     }
   } else if(c.kind==='wild'||isAlexanderCard(c)||isDariusCard(c)){
+    if(c.rv&&CFILL[c.rv.color]){   // 役が決まった♾️：決まった数字とマークのカードに化ける（元が♾️と分かるように、色違いの枠と♾️の印を付ける）
+      const rc=c.rv.color, wc0=wildColor(c);
+      d.className='pcard '+rc+' wild-as'+(mini?' mini':'');
+      d.innerHTML=`<div class="corner">${miniIcon(EMBLEM[rc],CFILL[rc])}${c.rv.value}</div><div class="emblem"><svg viewBox="0 0 100 100" fill="${CFILL[rc]}" stroke="${CFILL[rc]}">${EMBLEM[rc]}</svg></div><div class="wa-mark" style="color:${wc0}">♾️</div>`;
+      d.style.boxShadow=`0 0 0 2px ${wc0}, 0 0 8px ${wc0}`;
+    } else {
     d.className='pcard wild'+(mini?' mini':'');
     const lab=(c.label||c.short)+(c.purchased?'(景品)':'');
     const wc=wildColor(c);
     d.innerHTML=`<div class="corner">${miniIcon(EMBLEM.wild,wc)}8</div><div class="emblem"><svg viewBox="0 0 100 100" fill="${wc}">${EMBLEM.wild}</svg></div><div class="name">${lab}</div>`;
+    }
   } else if(c.kind==='monster'){
     if(c.sub==='cfield'){
       d.className='pcard monster cfield'+(mini?' mini':'');
@@ -6630,7 +6654,7 @@ function render(){
   syncHandDom();
 }
 
-{ const _r0=render; render=function(){ const v=_r0.apply(this,arguments); try{ updateSpecGauges(); }catch(e){} return v; }; }
+{ const _r0=render; render=function(){ wildSync(); const v=_r0.apply(this,arguments); try{ updateSpecGauges(); }catch(e){} return v; }; }
 function syncHandDom(){
   const wrap=document.getElementById('hand');
   const keep=new Set(hand.map(c=>c.uid));
