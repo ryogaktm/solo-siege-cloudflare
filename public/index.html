@@ -6561,11 +6561,11 @@ function render(){
         const comboTag = inCombo ? `<span class="frb-combo-tag">SUPER ×${Math.round(sm*100)/100}</span>` : (hv ? `<span class="frb-combo-tag">×${Math.round(hv*100)/100}</span>` : ((CHARACTER.combo && f.baseCombo && f.symbolColor) ? `<span class="frb-combo-tag">SUPER ×1</span>` : ''));   // 役が一個だけ揃った時も、コンボ×1として表示する（倍率は変わらない）
         let ordB=''; try{ const rs=renStates(), oi=rs.order.indexOf(f); if(oi>=0) ordB=`<div class="ord-badge ${rs.st.get(f)}">${oi+1}</div>`; }catch(e){}   // 完成した順番（連撃は、この番号の順につながる）
         const renNx=(f.closed&&f===renTail()&&renNextText())?renNextText().replace(/^(\d+)・\d+・(\d+)$/,'$1〜$2'):'';
-        const renCorner=(f.ren||renNx)?`<div class="frb-ren-corner">${f.ren?'<span class="frb-ren">🔥連撃×'+(f.renMul||renMulAt(1))+'</span>':''}${renNx?'<span class="frb-ren dim">次:'+renNx+'</span>':''}</div>`:'';   // 連撃の字は、旗の四隅（旗の位置に合わせて）
+        const renCorner=f.ren?`<div class="frb-ren-corner"><span class="frb-ren">🔥連撃×${f.renMul||renMulAt(1)}</span></div>`:'';   // 連撃の字は、旗の四隅（旗の位置に合わせて）
         bigResult=ordB+renCorner+`<div class="flag-result-big${(inCombo||hv)?' combo-boosted':''}">
           <div class="frb-total" style="font-size:${dvFs}px">${markIcon}${displayVal}${comboTag}</div>
           <div class="frb-name">${f.result.isMonster?f.result.name:markNums(f.cards)}</div>
-          <div class="frb-grade">×${f.result.mult}</div>
+          <div class="frb-grade">×${f.result.mult}${renNx?' <span class="frb-ren dim">次:'+renNx+'</span>':''}</div>
         </div>`;
       }
     }
