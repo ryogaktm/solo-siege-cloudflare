@@ -1022,6 +1022,8 @@
 
   .cardinfo{ width:100%; max-width:300px; text-align:center; }
   .reward-box{ width:100%; max-width:420px; max-height:96vh; overflow-y:auto; text-align:center; background:var(--panel); border:1px solid rgba(226,192,106,.3); border-radius:16px; padding:20px 16px; }
+  .flag:has(.frb-ren-corner)[data-corner^="t"] .flag-result-big{ padding-top:20px; }   /* 連撃の字がある側に余白を取って、中身と重ならないように */
+  .flag:has(.frb-ren-corner)[data-corner^="b"] .flag-result-big{ padding-bottom:18px; }
   .frb-ren-corner{ position:absolute; z-index:4; bottom:3px; left:4px; display:flex; flex-direction:column; gap:1px; pointer-events:none; }
   .frb-ren.dim{ opacity:.8; }
   .flag[data-corner="tl"] .frb-ren-corner{ top:3px; bottom:auto; left:26px; }
