@@ -4238,7 +4238,9 @@ function wildResolve(f){
   const name=f.result&&f.result.name, vals=reals.map(c=>+c.value);
   let nums=wi.map(()=>8);
   if(name==='ウェッジ'||name==='スカーミッシュ'){   // 連番：3つ連続になるように、足りない数字を入れる（いちばん大きい並びを選ぶ）
-    for(let st=8;st>=1;st--){ const set=[st,st+1,st+2]; if(vals.every(v=>set.includes(v))){ const rest=set.filter(v=>!vals.includes(v)); nums=wi.map((_,k)=>rest[k]!=null?rest[k]:set[2]); break; } }
+    const desc=vals.length>=2&&vals[vals.length-1]<vals[0];   // 置いた順に数字が下がっていたら、その続き（小さい側）にする
+    const sts=[1,2,3,4,5,6,7,8]; if(!desc) sts.reverse();
+    for(const st of sts){ const set=[st,st+1,st+2]; if(vals.every(v=>set.includes(v))){ const rest=(desc?set.filter(v=>!vals.includes(v)):set.filter(v=>!vals.includes(v)).reverse()).sort((x,y)=>desc?y-x:x-y); nums=wi.map((_,k)=>rest[k]!=null?rest[k]:set[2]); break; } }
   } else if(name==='ロイヤルファランクス'||name==='ファランクス'){ if(vals.length) nums=wi.map(()=>vals[0]); }
   let col=null;
   if(name==='ウェッジ'||name==='ロイヤルファランクス'||name==='バタリオン'){ const sets=reals.map(cardColors); if(sets.length){ const cm=sets[0].filter(x=>sets.every(st=>st.includes(x))); col=cm[0]||null; } }
