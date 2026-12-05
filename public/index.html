@@ -4356,6 +4356,9 @@ function renSync(){
 }
 function closeCheck(fi){
   const f=flags[fi];
+  if(!f.closed&&f.cards.length===2&&hasAcc('order_ring')&&f.cards.every(c=>c&&(c.kind==='troop'||isWildCard(c)))&&!orderedSeqs(f.cards).length){   // 順番のリング：2枚目の時点で順番どおりでなければ、連番はもう成立しない
+    const key=f.cards.map(c=>c.uid).join(','); if(f.orderWarn!==key){ f.orderWarn=key; setTimeout(()=>hint('🔗 順番のリングを付けているので、数字が順番に並んでおらず連番はもう成立しません（同じ数字・同じマークの役なら狙えます）',true),120); }
+  }
   if(!f.closed&&f.cards.length>=3&&!flagMonster(f)){   // 装備(武器など)が乗っている間は、数字カード2枚+装備でも閉じない（装備を数字カードで換装して3枚そろった時に閉じる）
     f.closed=true; f.closeSeq=++closeSeqCounter; f.result=evaluate(f);
     try{ if(f.result&&f.result.name){ accStat.roles[f.result.name]=(accStat.roles[f.result.name]||0)+1; f.roleCounted=true; } }catch(e){}   // 旗が完成した瞬間に数える（一斉攻撃を待たずに、達成条件が埋まる）
