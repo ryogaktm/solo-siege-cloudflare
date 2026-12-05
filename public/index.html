@@ -4356,6 +4356,9 @@ function renSync(){
 }
 function closeCheck(fi){
   const f=flags[fi];
+  if(!f.closed&&f.cards.length===2&&!hasAcc('order_ring')&&f.cards.every(c=>c&&c.kind==='troop'&&!c.voided)&&Math.abs(val(f.cards[0])-val(f.cards[1]))>2&&!cardColors(f.cards[0]).some(x=>cardColors(f.cards[1]).includes(x))){   // 色が違って数字も離れている2枚：同じ色・連番・同じ数字のどれにもなれない
+    const key=f.cards.map(c=>c.uid).join(','); if(f.hostWarn!==key){ f.hostWarn=key; setTimeout(()=>hint('⚠ 色が違って数字も離れているので、この旗は役がつきません（役なし）',true),120); }
+  }
   if(!f.closed&&f.cards.length===2&&hasAcc('order_ring')&&f.cards.every(c=>c&&(c.kind==='troop'||isWildCard(c)))&&!orderedSeqs(f.cards).length&&!(f.cards.every(c=>!isWildCard(c))&&cardColors(f.cards[0]).some(x=>cardColors(f.cards[1]).includes(x)))){   // 順番のリング：2枚目の時点で順番どおりでなければ、連番はもう成立しない
     const key=f.cards.map(c=>c.uid).join(','); if(f.orderWarn!==key){ f.orderWarn=key; setTimeout(()=>hint('🔗 順番のリングを付けているので、数字が順番に並んでおらず連番はもう成立しません（同じ数字の役なら狙えます）',true),120); }
   }
