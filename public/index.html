@@ -3921,7 +3921,7 @@ function evaluate(f){
   if(runOK&&same){name='ウェッジ';mult=5;tier='wedge';} else if(toak&&same){name='ロイヤルファランクス';mult=10;tier='wedge';} else if(toak){name='ファランクス';mult=3.5;tier='phalanx';}
   else if(same){name='バタリオン';mult=2.5;tier='battalion';} else if(runOK){name='スカーミッシュ';mult=3;tier='skirmish';} else {name='ホスト';mult=1;tier='host';}
   if(cs.some(c=>c.voided)){ name='ホスト'; mult=1; tier='host'; }   // ワームホール
-  try{ wildResolve({cards:cs,result:{name}}); }catch(e){}   // ♾️は役を成立させる数字になる（その数字で点数も数える）
+  try{ wildResolve({cards:cs,result:{name}},wildPrevNum(f),wildOpenFirsts(f)); }catch(e){}   // ♾️は役を成立させる数字になる（その数字で点数も数える）
   sum=cs.reduce((s,c)=>s+(c.enemyPlaced?0:ptv(c)),0)+(f.eqBonus||0);
   { const rk={'ウェッジ':'wedge','ロイヤルファランクス':'royal','ファランクス':'phalanx','スカーミッシュ':'skirmish','バタリオン':'battalion'}[name]; if(rk && hasAcc('role_'+rk)) mult*=(1+(rk==='wedge'?1:0.5)*accX());   // 同色連番のブレスレットだけ2倍、ほかは1.5倍
      if(rk && hasAcc('yaku_only')) mult*=(1+0.5*accX()); }   // 役のみの指輪：役のある旗は1.5倍
@@ -4231,23 +4231,42 @@ const renMulAt=k=>Math.round(REN_STEP*k*100)/100;
 const renIsWild=c=>{ try{ return c.kind==='wild'||isWildCard(c); }catch(e){ return false; } };
 function renNumOf(c){ if(!c||c.voided||c.kind!=='troop') return null; const v=+c.value; return isNaN(v)?null:v; }
 /* ♾️は、旗の役が決まった時点で、その役を成立させる数字とマークに化ける（c.rv に入れて表示と連撃に使う。点数は8のまま）。旗が空になる・戦いが終わると元のカードに戻る */
-function wildResolve(f){
+function wildResolve(f,prevNum,nextFirst){
   const wi=[], reals=[];
   f.cards.forEach((c,i)=>{ if(c&&isWildCard(c)) wi.push(i); else if(c&&c.kind==='troop'&&!c.voided) reals.push(c); });
   if(!wi.length) return;
   const name=f.result&&f.result.name, vals=reals.map(c=>+c.value);
-  let nums=wi.map(()=>8);
-  if(name==='ウェッジ'||name==='スカーミッシュ'){   // 連番：3つ連続になるように、足りない数字を入れる（いちばん大きい並びを選ぶ）
-    const desc=vals.length>=2&&vals[vals.length-1]<vals[0];   // 置いた順に数字が下がっていたら、その続き（小さい側）にする
-    const sts=[1,2,3,4,5,6,7,8]; if(!desc) sts.reverse();
-    for(const st of sts){ const set=[st,st+1,st+2]; if(vals.every(v=>set.includes(v))){ const rest=(desc?set.filter(v=>!vals.includes(v)):set.filter(v=>!vals.includes(v)).reverse()).sort((x,y)=>desc?y-x:x-y); nums=wi.map((_,k)=>rest[k]!=null?rest[k]:set[2]); break; } }
-  } else if(name==='ロイヤルファランクス'||name==='ファランクス'){ if(vals.length) nums=wi.map(()=>vals[0]); }
+  const perms=a=>a.length<=1?[a]:a.flatMap((x,i)=>perms(a.slice(0,i).concat(a.slice(i+1))).map(r=>[x].concat(r)));
+  let opts=[wi.map(()=>8)];   // ♾️が取れる数字の候補（役が成り立つ範囲で）
+  if(name==='ウェッジ'||name==='スカーミッシュ'){   // 連番：3つ続く並びが複数あるときは、全部候補にする
+    opts=[]; for(let st=1;st<=8;st++){ const set=[st,st+1,st+2]; if(vals.every(v=>set.includes(v))){ const rest=set.filter(v=>!vals.includes(v)); perms(rest.slice(0,wi.length)).forEach(pm=>opts.push(wi.map((_,k)=>pm[k]!=null?pm[k]:set[2]))); } }
+    if(!opts.length) opts=[wi.map(()=>8)];
+  } else if(name==='ロイヤルファランクス'||name==='ファランクス'){ if(vals.length) opts=[wi.map(()=>vals[0])]; }
+  else { const ex=new Set(); [prevNum].concat(nextFirst||[]).forEach(n=>{ if(n!=null) [n-1,n,n+1].forEach(t=>{ if(t>=1&&t<=10) ex.add(t); }); }); ex.forEach(t=>opts.push(wi.map(()=>t))); }   // 数字が決まらない役は、つながる数字にもなれる
+  const numAt=(arr,i)=>{ const c=f.cards[i], k=wi.indexOf(i); return k>=0?arr[k]:(c&&c.kind==='troop'&&!c.voided?+c.value:null); };
+  let best=null, bs=-1, bsum=-1;
+  opts.forEach(arr=>{
+    const fi=numAt(arr,0), la=numAt(arr,f.cards.length-1);
+    const sc=(prevNum!=null&&fi!=null&&Math.abs(prevNum-fi)<=1?2:0)+(la!=null&&(nextFirst||[]).some(n=>Math.abs(la-n)<=1)?1:0), sm=arr.reduce((x,y)=>x+y,0);
+    if(sc>bs||(sc===bs&&sm>bsum)){ best=arr; bs=sc; bsum=sm; }   // つながる方を優先、どちらも同じなら数字の大きい方
+  });
   let col=null;
   if(name==='ウェッジ'||name==='ロイヤルファランクス'||name==='バタリオン'){ const sets=reals.map(cardColors); if(sets.length){ const cm=sets[0].filter(x=>sets.every(st=>st.includes(x))); col=cm[0]||null; } }
   if(!col) col=reals.length?reals[0].color:null;
-  wi.forEach((i,k)=>{ const c=f.cards[i]; c.rv={value:nums[k],color:col||(isDariusCard(c)?'red':'blue')}; });
+  wi.forEach((i,k)=>{ const c=f.cards[i]; c.rv={value:best[k],color:col||(isDariusCard(c)?'red':'blue')}; });
 }
-function wildSync(){ try{ flags.forEach(f=>{ if(f.closed&&f.result&&!f.result.isMonster) wildResolve(f); else f.cards.forEach(c=>{ if(c&&c.rv) delete c.rv; }); }); }catch(e){} }
+function wildPrevNum(f){   // この旗の前に完成した旗の最後の数字（いちばん前の旗は、前のwaveからの持ち越し）
+  const order=flags.filter(g=>g.closed&&g.result&&g.closeSeq!=null).sort((x,y)=>x.closeSeq-y.closeSeq), i=order.indexOf(f);
+  const pv=i>0?order[i-1]:(i<0&&order.length?order[order.length-1]:null);
+  if(pv){ const lc=pv.cards[pv.cards.length-1]; return lc?renNumOf2(lc):null; }
+  return renCarry?renCarry.num:null;
+}
+function wildOpenFirsts(f){ const r=[]; flags.forEach(g=>{ if(g!==f&&!g.closed&&g.cards[0]){ const n=renNumOf2(g.cards[0]); if(n!=null&&!isWildCard(g.cards[0])) r.push(n); } }); return r; }   // まだ開いている旗の最初のカードの数字（♾️が最後に来る旗は、これとつながる数字を優先する）
+function wildSync(){   // 旗が空・未完成なら元の♾️に戻す。完成した旗で数字が決まっていない♾️があれば決める（決まった数字は、あとで変わらない）
+  try{
+    flags.forEach(f=>{ if(!(f.closed&&f.result&&!f.result.isMonster)) f.cards.forEach(c=>{ if(c&&c.rv) delete c.rv; }); else if(f.cards.some(c=>c&&isWildCard(c)&&!c.rv)) wildResolve(f,wildPrevNum(f),wildOpenFirsts(f)); });
+  }catch(e){}
+}
 function renFirstNum(f){ return renNumOf2(f.cards[0]); }
 function renLastNum(f){ return renNumOf2(f.cards[f.cards.length-1]); }
 function renNumOf2(c){ return renIsWild(c)?(c.rv?c.rv.value:8):renNumOf(c); }   // ♾️は画面に出ている点数の8として数える
