@@ -3904,12 +3904,12 @@ function applyDeckBuild(){
 
 /* ================= RULES ================= */
 const ptv=c=>val(c)*(c.moon?MONSK.moonMul:1);   // 点数に使う数字（月光で出た数字カードは2倍。置く条件・役の判定は元の数字のまま）
-const val=c=>c.voided?0:c.kind==='wild'?8:(c.kind==='monster'?((c.sub==='number'||c.sub==='combined')?c.value:0):accVal(c));
+const val=c=>c.voided?0:c.kind==='wild'?(c.rv?c.rv.value:8):(c.kind==='monster'?((c.sub==='number'||c.sub==='combined')?c.value:0):accVal(c));
 const BATTLE_GOLD_MULT=1.5;   // バトルで獲得できるお金（役のお金・戦闘後の条件ボーナス）の倍率。数字はここで調整
 const YAKU_GOLD={'スカーミッシュ':8,'バタリオン':8,'ファランクス':12,'ウェッジ':20,'ロイヤルファランクス':40,'ホスト':0};   // 役を作った時に入るお金
 function evaluate(f){
   const cs=f.cards; if(cs.length<3) return null;
-  const sum=cs.reduce((s,c)=>s+(c.enemyPlaced?0:ptv(c)),0)+(f.eqBonus||0);   // 装備の数字（換装で旗に溜まった分）は普通の数字と同じ扱い：役の倍率もスーパーコンボも掛かる
+  let sum=0;   // ♾️が何の数字になるかは役が決まってから分かるので、合計はそのあとで出す   // 装備の数字（換装で旗に溜まった分）は普通の数字と同じ扱い：役の倍率もスーパーコンボも掛かる
   // ♾️（万能）は役を成立させる側に自由に化ける（点数は強さ8のまま）
   const reals=cs.filter(c=>!isWildCard(c));
   const rv=reals.map(val).sort((a,b)=>a-b);
@@ -3920,7 +3920,9 @@ function evaluate(f){
   let name,mult,tier;
   if(runOK&&same){name='ウェッジ';mult=5;tier='wedge';} else if(toak&&same){name='ロイヤルファランクス';mult=10;tier='wedge';} else if(toak){name='ファランクス';mult=3.5;tier='phalanx';}
   else if(same){name='バタリオン';mult=2.5;tier='battalion';} else if(runOK){name='スカーミッシュ';mult=3;tier='skirmish';} else {name='ホスト';mult=1;tier='host';}
-  if(cs.some(c=>c.voided)){ name='ホスト'; mult=1; tier='host'; }   // ワームホールに無効にされたカードがあると役にならない
+  if(cs.some(c=>c.voided)){ name='ホスト'; mult=1; tier='host'; }   // ワームホール
+  try{ wildResolve({cards:cs,result:{name}}); }catch(e){}   // ♾️は役を成立させる数字になる（その数字で点数も数える）
+  sum=cs.reduce((s,c)=>s+(c.enemyPlaced?0:ptv(c)),0)+(f.eqBonus||0);
   { const rk={'ウェッジ':'wedge','ロイヤルファランクス':'royal','ファランクス':'phalanx','スカーミッシュ':'skirmish','バタリオン':'battalion'}[name]; if(rk && hasAcc('role_'+rk)) mult*=(1+(rk==='wedge'?1:0.5)*accX());   // 同色連番のブレスレットだけ2倍、ほかは1.5倍
      if(rk && hasAcc('yaku_only')) mult*=(1+0.5*accX()); }   // 役のみの指輪：役のある旗は1.5倍
   let accM=1; const accNote=[];   // 旗の作り方で強くなるアクセサリー（役の倍率とは別に、旗の攻撃力にかかる。役なし判定は変わらない）
