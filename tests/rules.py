@@ -441,6 +441,11 @@ with sync_playwright() as p:
       const lo={kind:'troop',color:'red',value:9,uid:uid()}, hi={kind:'troop',color:'red',value:2,uid:uid()};
       o.nine=satisfiesMonster(lo,flags[0]); o.two=satisfiesMonster(hi,flags[0]); return o}""")
     check('パニックフィールド：自分の装備の上にも置ける／逆転後の数字で置ける・置けないを判定（装備8：2→9は可、9→2は不可）',r['c0'] and not r['c1'] and r['pf'] and r['sub']=='number' and r['cards']==1 and r['two'] and not r['nine'],r)
+    r=ev("""()=>{ CHARACTER=CHARACTERS[2]; init(); busy=false; pending=null; const mk=(c,v)=>({kind:'troop',color:c,value:v,uid:uid()}); const e=cs=>evaluate({cards:cs}); const o={};
+      const A=()=>[mk('red',5),mk('blue',6),mk('green',7)], B=()=>[mk('red',6),mk('blue',5),mk('green',7)];
+      o.n0=e(A()).base; o.n1=e(B()).name; accOwned=[{aid:1,id:'order_ring'}]; accEq=[1];
+      const a=e(A()), b=e(B()), c=e([mk('red',7),mk('red',6),mk('red',5)]); o.a=a.name+a.base; o.b=b.name+!!b.orderFail; o.c=c.name; o.cb=c.base; return o}""")
+    check('順番のリング：順番どおりの連番は1.5倍（54→81）／順不同は連番が不成立（役不成立・通知あり）／逆順(7,6,5)もOK',r['n0']==54 and r['n1']=='スカーミッシュ' and r['a']=='スカーミッシュ81' and r['b']=='ホストtrue' and r['c']=='ウェッジ' and r['cb']==135,r)
     r=ev("""()=>{ CHARACTER=CHARACTERS[2]; init(); busy=false; pending=null; flags.forEach(f=>{f.cards=[];f.closed=false});
       const mk=(c,v)=>({kind:'troop',color:c,value:v,uid:uid()}); flags[3].cards=[mk('green',10),mk('blue',10)]; flags[3].cards.push(makePanicField());
       const o={}; const one=mk('red',1); const ring=hasAcc; hasAcc=id=>id==='yaku_only'; o.one=targetsFor(one).includes(3); o.two=targetsFor(mk('red',2)).includes(3); hasAcc=ring; return o}""")

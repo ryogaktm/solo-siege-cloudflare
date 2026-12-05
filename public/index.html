@@ -3907,6 +3907,12 @@ const ptv=c=>val(c)*(c.moon?MONSK.moonMul:1);   // 点数に使う数字（月�
 const val=c=>c.voided?0:c.kind==='wild'?(c.rv?c.rv.value:8):(c.kind==='monster'?((c.sub==='number'||c.sub==='combined')?c.value:0):accVal(c));
 const BATTLE_GOLD_MULT=1.5;   // バトルで獲得できるお金（役のお金・戦闘後の条件ボーナス）の倍率。数字はここで調整
 const YAKU_GOLD={'スカーミッシュ':8,'バタリオン':8,'ファランクス':12,'ウェッジ':20,'ロイヤルファランクス':40,'ホスト':0};   // 役を作った時に入るお金
+function orderedSeqs(cs){   // 置いた順に1ずつ上がる（下がる）並びのうち、いまのカードに合うもの（♾️はどの数字にもなれる）。[[先頭の数字, 向き]…]
+  const r=[]; for(const d of [1,-1]) for(let st=1;st<=10;st++){
+    let ok=true; for(let i=0;i<cs.length&&ok;i++){ const v=st+d*i; if(v<1||v>10){ ok=false; break; } const c=cs[i]; if(isWildCard(c)) continue; if(val(c)!==v) ok=false; }
+    if(ok) r.push([st,d]);
+  } return r;
+}
 function evaluate(f){
   const cs=f.cards; if(cs.length<3) return null;
   let sum=0;   // ♾️が何の数字になるかは役が決まってから分かるので、合計はそのあとで出す   // 装備の数字（換装で旗に溜まった分）は普通の数字と同じ扱い：役の倍率もスーパーコンボも掛かる
@@ -3916,7 +3922,9 @@ function evaluate(f){
   const colorSets=reals.map(cardColors);
   const same=reals.length===0 || colorSets[0].some(color=>colorSets.every(set=>set.includes(color)));
   const toak=new Set(rv).size<=1;
-  const runOK = new Set(rv).size===rv.length && (rv.length===0 || (rv[rv.length-1]-rv[0])<=2);
+  let runOK = new Set(rv).size===rv.length && (rv.length===0 || (rv[rv.length-1]-rv[0])<=2);
+  let orderFail=false;
+  if(runOK&&hasAcc('order_ring')&&cs.length>=3&&!orderedSeqs(cs).length){ runOK=false; orderFail=true; }   // 順番のリング：置いた順に5→6→7（7→6→5）と並んでいない連番は、連番にならない
   let name,mult,tier;
   if(runOK&&same){name='ウェッジ';mult=5;tier='wedge';} else if(toak&&same){name='ロイヤルファランクス';mult=10;tier='wedge';} else if(toak){name='ファランクス';mult=3.5;tier='phalanx';}
   else if(same){name='バタリオン';mult=2.5;tier='battalion';} else if(runOK){name='スカーミッシュ';mult=3;tier='skirmish';} else {name='ホスト';mult=1;tier='host';}
@@ -3925,6 +3933,7 @@ function evaluate(f){
   sum=cs.reduce((s,c)=>s+(c.enemyPlaced?0:ptv(c)),0)+(f.eqBonus||0);
   { const rk={'ウェッジ':'wedge','ロイヤルファランクス':'royal','ファランクス':'phalanx','スカーミッシュ':'skirmish','バタリオン':'battalion'}[name]; if(rk && hasAcc('role_'+rk)) mult*=(1+(rk==='wedge'?1:0.5)*accX());   // 同色連番のブレスレットだけ2倍、ほかは1.5倍
      if(rk && hasAcc('yaku_only')) mult*=(1+0.5*accX()); }   // 役のみの指輪：役のある旗は1.5倍
+  if(hasAcc('order_ring')&&runOK&&(name==='ウェッジ'||name==='スカーミッシュ')) mult*=(1+0.5*accX());   // 順番のリング：順番どおりに並べて連番が成り立った旗は1.5倍
   let accM=1; const accNote=[];   // 旗の作り方で強くなるアクセサリー（役の倍率とは別に、旗の攻撃力にかかる。役なし判定は変わらない）
   if(accEq.length){
     const k=accX();
@@ -3934,7 +3943,7 @@ function evaluate(f){
     if(hasAcc('small_bracelet')&&sum<=ACC_NEW.smallSum){ accM*=1+ACC_NEW.smallInc*k; accNote.push('🐜小さい数字の腕輪'); }
     if(hasAcc('rainbow_brooch')&&reals.length===3&&colorSets.every((a,i)=>colorSets.every((b,j)=>i===j||!a.some(c=>b.includes(c))))){ accM*=1+ACC_NEW.rainbow*k; accNote.push('🌈虹のブローチ'); }
   }
-  return {name,mult,tier,base:Math.round(sum*mult*accM),sum,accM,accNote};
+  return {name,mult,tier,base:Math.round(sum*mult*accM),sum,accM,accNote,orderFail};
 }
 function resultTier(result){
   if(!result) return 'host';
@@ -4240,6 +4249,7 @@ function wildResolve(f,prevNum,nextFirst){
   let opts=[wi.map(()=>8)];   // ♾️が取れる数字の候補（役が成り立つ範囲で）
   if(name==='ウェッジ'||name==='スカーミッシュ'){   // 連番：3つ続く並びが複数あるときは、全部候補にする
     opts=[]; for(let st=1;st<=8;st++){ const set=[st,st+1,st+2]; if(vals.every(v=>set.includes(v))){ const rest=set.filter(v=>!vals.includes(v)); perms(rest.slice(0,wi.length)).forEach(pm=>opts.push(wi.map((_,k)=>pm[k]!=null?pm[k]:set[2]))); } }
+    if(hasAcc('order_ring')){ opts=orderedSeqs(f.cards).map(([st,d])=>wi.map(i=>st+d*i)); }   // 順番のリング：置いた順に並ぶ数字だけ
     if(!opts.length) opts=[wi.map(()=>8)];
   } else if(name==='ロイヤルファランクス'||name==='ファランクス'){ if(vals.length) opts=[wi.map(()=>vals[0])]; }
   else { const ex=new Set(); [prevNum].concat(nextFirst||[]).forEach(n=>{ if(n!=null) [n-1,n,n+1].forEach(t=>{ if(t>=1&&t<=10) ex.add(t); }); }); ex.forEach(t=>opts.push(wi.map(()=>t))); }   // 数字が決まらない役は、つながる数字にもなれる
@@ -4351,6 +4361,7 @@ function closeCheck(fi){
     try{ if(f.result&&f.result.name){ accStat.roles[f.result.name]=(accStat.roles[f.result.name]||0)+1; f.roleCounted=true; } }catch(e){}   // 旗が完成した瞬間に数える（一斉攻撃を待たずに、達成条件が埋まる）
     if(f.negated){ f.result.base=-Math.abs(f.result.base||f.result.sum||0); f.result.mult=1; }   // マイナスの武器：得点がマイナス・役なし
     f.symbolColor = flagSymbolColor(f);
+    if(f.result.orderFail) setTimeout(()=>hint(`🔗 順番のリングを付けているので、数字が順番に並んでおらず連番が不成立（${f.result.name==='ホスト'?'役不成立':'役：'+f.result.name}）`,true),150);
     {
       f.baseCombo = f.result.mult>1;
       if(f.baseCombo && f.symbolColor && f.symbolColor!=='red' && hasAcc('blade_'+f.symbolColor) && CHARACTER.combo){ bladeFire(f.symbolColor,f); f.baseCombo=f.result.mult>1; f.symbolColor=flagSymbolColor(f); }   // 色の武器（雷鳴刀・氷結の槍・大樹の杖・冥府の鎌）
@@ -8775,6 +8786,7 @@ function buildAccDefs(){
   [['red','赤'],['yellow','黄'],['green','緑'],['blue','青']].forEach(([c,n])=>L.push({id:c+'_out',sealColor:c,name:`${n}封じのリング`,icon:'🔮',desc:`装備中、${n}のカードが全部、ほかの色（カードごとに決まった色）に変わる。外すと元の色に戻る（山札の交換などで変わったカードは戻らない）`}));
   [
    ['almost_ring','あと一歩の指輪','💍','役のない旗でも、2枚が同じ色か同じ数字なら、攻撃力が1.2倍になる'],
+   ['order_ring','順番のリング','🔗','装備中、連番（スカーミッシュ・ウェッジ）は、数字を置いた順に 5→6→7 または 7→6→5 と並べないと成り立たない（順不同だと連番は不成立）。代わりに、順番どおりに並べて連番が成り立った旗の攻撃力が1.5倍になる'],
    ['big_bracelet','大きい数字の腕輪','💪','3枚の合計が24以上の旗は、攻撃力が1.5倍になる'],
    ['small_bracelet','小さい数字の腕輪','🐜','3枚の合計が9以下の旗は、攻撃力が2倍になる'],
    ['rainbow_brooch','虹のブローチ','🌈','3枚とも色が違う旗は、攻撃力が3倍になる'],
@@ -8901,6 +8913,7 @@ function goalDef(d){
   switch(id){
     case 'quick_boots': return {tier:'hard',text:`${ACC_PARAM.quickTurns}ターン以内に旗を全部完成させて攻撃する`,done:()=>(S.fastAtk||0)>=1};
     case 'sp_shuffle': return {tier:'easy',text:'軍師カードを3枚使う',done:()=>S.tac>=3,prog:`${Math.min(3,S.tac)} / 3枚`};
+    case 'order_ring': return Object.assign(R('スカーミッシュ',2),{tier:'easy'});
     case 'del3': return R('ホスト',3);
     case 'add3_tac': return R('スカーミッシュ',1);
     case 'add3_tac2': return Object.assign(R('ファランクス',1),{tier:'mid'});
@@ -9251,7 +9264,7 @@ function accPriceBase(d){
   const id=d.id;
   if(id.startsWith('super15_')) return 100; if(id.startsWith('super2_')) return 150; if(id.startsWith('blade_')) return (COMBO_BLADES[d.color]||{}).price||350;
   if(id==='sp_double') return 150; if(id.endsWith('_out')) return 120;
-  { const NP={almost_ring:100,big_bracelet:150,small_bracelet:150,rainbow_brooch:150,tiara:200,medal:250,sandal:150,first_badge:120,last_badge:120,abacus:150,haggle:150,piggy:120,shield_gold:200,fang:150,thorns:200,last_stand:200,full_pride:150,discard_glove:200,lantern:150,pocket:150,charm_curse:100,antidote:100,combo_bank:200,color_bond:200,combo_ins:150,first_ring:150,parry_gauntlet:150,time_scarf:200,foresight:150,rod:100,slow_chain:150,rage_bell:200,saving_anklet:120,union_bond:150,gambler:100}; if(NP[id]) return NP[id]; }   // 新しい40個の基本の値段（ここで調整）
+  { const NP={order_ring:80,almost_ring:100,big_bracelet:150,small_bracelet:150,rainbow_brooch:150,tiara:200,medal:250,sandal:150,first_badge:120,last_badge:120,abacus:150,haggle:150,piggy:120,shield_gold:200,fang:150,thorns:200,last_stand:200,full_pride:150,discard_glove:200,lantern:150,pocket:150,charm_curse:100,antidote:100,combo_bank:200,color_bond:200,combo_ins:150,first_ring:150,parry_gauntlet:150,time_scarf:200,foresight:150,rod:100,slow_chain:150,rage_bell:200,saving_anklet:120,union_bond:150,gambler:100}; if(NP[id]) return NP[id]; }   // 新しい40個の基本の値段（ここで調整）
   if(id.startsWith('sp_')) return id==='sp_shuffle'?60:100;
   if(id==='yaku_only') return 200; if(id==='role_royal') return 250; if(id==='role_wedge') return 200; if(id.startsWith('role_')) return 150;
   if(id==='glass') return 200;
