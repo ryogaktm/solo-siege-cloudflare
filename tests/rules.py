@@ -669,8 +669,8 @@ with sync_playwright() as p:
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',4),mk('red',1),mk('red',6)]); set(2,[mk('red',2),mk('red',1),mk('red',2)]); set(3,[mk('red',7),mk('red',1),mk('red',2)]); renSync();   // 3→4(連撃)、6→2(途切れ)
       o.chain=!flags[0].ren&&!!flags[1].ren&&!flags[2].ren&&!flags[3].ren;
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',9),mk('red',1),mk('red',2)]); flags[2].cards=[mk('red',2)]; renPreSync(); o.resume=!!flags[2].renPre;   // 途切れたあとも、直前に完成した旗が次の基準になる
-      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',4),mk('red',1),mk('red',6)]); set(2,[mk('red',6),mk('red',1),mk('red',7)]); set(3,[mk('red',7),mk('red',1),mk('red',2)]); const rb=[1,2,3].map(i=>flags[i].rawBase); renSync(); o.esc=flags[1].renMul===1.5&&flags[2].renMul===3&&flags[3].renMul===4.5&&flags[1].result.base===Math.round(rb[0]*1.5)&&flags[2].result.base===Math.round(rb[1]*3)&&flags[3].result.base===Math.round(rb[2]*4.5);
-      flags[1].cards[0].value=9; renSync(); o.escOff=!flags[1].ren&&flags[2].renMul===1.5&&flags[3].renMul===3&&flags[3].result.base===Math.round(rb[2]*3);
+      reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); set(1,[mk('red',4),mk('red',1),mk('red',6)]); set(2,[mk('red',6),mk('red',1),mk('red',7)]); set(3,[mk('red',7),mk('red',1),mk('red',2)]); const rb=[1,2,3].map(i=>flags[i].rawBase); renSync(); o.esc=flags[1].renMul===1.5&&flags[2].renMul===2&&flags[3].renMul===2.5&&flags[1].result.base===Math.round(rb[0]*1.5)&&flags[2].result.base===Math.round(rb[1]*2)&&flags[3].result.base===Math.round(rb[2]*2.5);
+      flags[1].cards[0].value=9; renSync(); o.escOff=!flags[1].ren&&flags[2].renMul===1.5&&flags[3].renMul===2&&flags[3].result.base===Math.round(rb[2]*2);
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',4)]; flags[2].cards=[mk('red',8)]; renPreSync(); o.pre=!!flags[1].renPre&&!flags[2].renPre;
       flags[1].cards=[mk('red',4),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.okNoFail=!!flags[1].ren&&!flags[1].renFailed;
       reset(); set(0,[mk('red',5),mk('blue',9),mk('green',3)]); flags[1].cards=[mk('red',4)]; renPreSync(); flags[1].cards=[mk('red',9),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.fail=!flags[1].ren&&flags[1].renSt==='fail';
@@ -691,7 +691,7 @@ with sync_playwright() as p:
       flags=freshFlags(); flags[0].cards=[mk('red',7)]; flags[1].cards=[mk('red',6)]; flags[2].cards=[mk('red',1)]; renPreSync(); render(); updateComboLiveLines();
       o.carryPre=!!flags[0].renPre&&!!flags[1].renPre&&!flags[2].renPre&&!!document.querySelector('.ren-orb')&&new Set([...document.querySelectorAll('.combo-live-beam.pre')].map(b=>b.dataset.to)).size===2;   // チャンスの旗の数だけ点線
       flags[0].cards=[mk('red',9)]; renPreSync(); render(); updateComboLiveLines(); o.preGone=new Set([...document.querySelectorAll('.combo-live-beam.pre')].map(b=>b.dataset.to)).size===1;   // 不成立になったら消える
-      flags[1].cards=[mk('red',6),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.carryMul=!!flags[1].ren&&flags[1].renMul===3;   // 持ち越した連撃（長さ2）に続いて、×3
+      flags[1].cards=[mk('red',6),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.carryMul=!!flags[1].ren&&flags[1].renMul===2;   // 持ち越した連撃（長さ2）に続いて、×2
       renCarry=null; return o}""")
     check('連撃：完成順に隣どうしで、最後の数字と次の旗の最初の数字が同数か連番なら2倍（途切れたら止まる・インフィニティの扱い・完成後の数字変更も有効）',all(r.values()),r)
     b.close()
