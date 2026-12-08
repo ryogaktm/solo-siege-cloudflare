@@ -2261,7 +2261,7 @@ const SEL3_KEY='soloSiegeSel3';
 const fuse3Open=()=>{ try{ return alienBeatList().includes('水星人'); }catch(e){ return false; } };   // 水星人を倒すと3体合体（頭・胴・足）が使えるようになる。それ以降、2体だけの合体はできない
 const fuseSlotsGet=()=>{ let a=[]; try{ a=JSON.parse(lsGet(FUSE_SLOTS_KEY)||'[]'); }catch(e){} const o=[]; for(let i=0;i<FUSE_SLOT_N;i++){ const x=a[i]; o.push(Array.isArray(x)&&x[0]&&x[1]?[String(x[0]),String(x[1]),x[2]?String(x[2]):'']:null); } return o; };   // 合体スロット（5つ）：[合体1,合体2] または空
 const fuseSlotsSet=a=>{ try{ lsSet(FUSE_SLOTS_KEY,JSON.stringify(a.slice(0,FUSE_SLOT_N))); }catch(e){} };
-const fuseOpen=()=>{ try{ return !!lsGet(FUSE_KEY)||alienBeatList().includes('火星人'); }catch(e){ return false; } };
+const fuseOpen=()=>{ try{ return !!lsGet(FUSE_KEY)||alienBeatList().includes('火星人')||alienBeatList().includes('水星人'); }catch(e){ return false; } };   // 水星人（3体合体）を倒した（勝っても負けても手術を受ける）なら、火星人の記録がなくても合体は使える
 function noteMarsFought(){ try{ if(WAVES[stageIndex]&&WAVES[stageIndex].baseId==='火星人'&&!lsGet(FUSE_KEY)) lsSet(FUSE_KEY,'1'); }catch(e){} }
 function fuseChar3(ch,id2,id3){   // 3体合体：1体目＝頭、2体目＝胴、3体目＝足。特殊技は3体分使える
   const idx=id=>id==='ネクロマンサー'?HUMAN_IDX:WAVES.findIndex(w=>w.baseId===id);
