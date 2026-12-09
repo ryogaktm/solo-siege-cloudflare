@@ -453,6 +453,8 @@ function renderAccStrip(){
     const aid=accEq[i], o=aid&&accOwned.find(x=>x.aid===aid), d=o&&accDef(o.id);
     h+=d?`<div class="as on" data-id="${d.id}"><span class="ai">${accIconHtml(d).replace(/font-size:24px/,'font-size:22px')}</span><span class="an">${d.name}</span></div>`:'<div class="as"></div>';
   }
+  if(el.__h===h&&el.childElementCount) return;   // 中身が前と同じなら、作り直しも盤面の合わせ直しもしない（描画のたびに重かった）
+  el.__h=h;
   el.innerHTML=h; try{ fitBoardSize(); }catch(e){}   // 右のアクセサリー欄の幅が変わったら盤面も合わせ直す
   el.querySelectorAll('.as').forEach(x=>{ const d=x.dataset.id&&accDef(x.dataset.id); x.onclick=e=>{ e.stopPropagation(); if(d) showAccInfo(d); else openAccModal(); }; });   // 付けている物はタップで説明、空きは装備画面
 }

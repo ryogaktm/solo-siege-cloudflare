@@ -110,7 +110,7 @@ function resumeGame(){
 }
 (function(){
   const r=window.render;
-  window.render=function(){ const x=r.apply(this,arguments); try{ requestAnimationFrame(fitFlagResults); }catch(e){} try{ renderAccStrip(); const as=document.getElementById('accStrip'); if(as) as.style.display=''; if(!inPrep&&!gameEnded&&!window.__onTitle){ try{ renSync(); renPreSync(); }catch(e){} try{ renChanceMark(); }catch(e){} } if(panel&&!inPrep&&!gameEnded&&!window.__onTitle){ try{ checkGoalAnnounce(false); }catch(e){} } renderCondBar(); }catch(e){} if(window.__onTitle) return x; if(gameEnded) clearSave(); else saveGame(); return x; };
+  window.render=function(){ const x=r.apply(this,arguments); try{ queueFitFlags(); }catch(e){} try{ renderAccStrip(); const as=document.getElementById('accStrip'); if(as) as.style.display=''; if(!inPrep&&!gameEnded&&!window.__onTitle){ try{ renSync(); renPreSync(); }catch(e){} try{ renChanceMark(); }catch(e){} } if(panel&&!inPrep&&!gameEnded&&!window.__onTitle){ try{ checkGoalAnnounce(false); }catch(e){} } renderCondBar(); }catch(e){} if(window.__onTitle) return x; if(gameEnded) clearSave(); else saveGame(); return x; };
   const i0=window.init;
   window.init=function(){ window.__onTitle=false; clearSave(); const rv=i0.apply(this,arguments); startBattleGoals(); if(isWeakBody()) setTimeout(()=>showComment('良いカードが無かったら墓地に捨てて交換出来るよ。'),900); return rv; };   // ミジンコ・リーダーの説明セリフ
   document.getElementById('titleResumeBtn').onclick=resumeGame;

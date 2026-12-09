@@ -217,8 +217,15 @@ function drawComboBeam(elA, elB, count){
 /* 旗が低い画面でも、旗の中身（数字・コンボ・カードの数字・倍率）が切れないように、はみ出す分だけ縮める */
 function fitFlagResults(){
   try{ const fl=[...document.querySelectorAll('.flag[data-index]')]; if(fl.length){ const rs=fl.map(e=>e.getBoundingClientRect()), mx=(Math.min(...rs.map(r=>r.left))+Math.max(...rs.map(r=>r.right)))/2, my=(Math.min(...rs.map(r=>r.top))+Math.max(...rs.map(r=>r.bottom)))/2; fl.forEach((e,i)=>{ const r=rs[i], c=((r.top+r.bottom)/2<my?'t':'b')+((r.left+r.right)/2<mx?'l':'r'); if(e.dataset.corner!==c) e.dataset.corner=c; }); } }catch(e){}
-  try{ document.querySelectorAll('.flag-result-big').forEach(el=>{ el.style.zoom=''; const ch=el.clientHeight, sh=el.scrollHeight; if(ch>0&&sh>ch+1){ el.style.zoom=Math.max(.5,Math.floor((ch/sh)*97)/100); } }); }catch(e){}
+  try{ const els=[...document.querySelectorAll('.flag-result-big')];   // 書き込みと読み取りを分けて、旗ごとのレイアウト再計算（カクつきの元）を1回にまとめる
+    els.forEach(el=>{ if(el.style.zoom) el.style.zoom=''; });
+    const zs=els.map(el=>{ const ch=el.clientHeight, sh=el.scrollHeight; return (ch>0&&sh>ch+1)?Math.max(.5,Math.floor((ch/sh)*97)/100):''; });
+    els.forEach((el,i)=>{ if(zs[i]!=='') el.style.zoom=zs[i]; });
+  }catch(e){}
 }
+let _fitQ=false, _lineQ=false;   // 1コマに何回呼ばれても、実際の処理は1回だけにする
+function queueFitFlags(){ if(_fitQ) return; _fitQ=true; requestAnimationFrame(()=>{ _fitQ=false; try{ fitFlagResults(); }catch(e){} }); }
+function queueComboLines(){ if(_lineQ) return; _lineQ=true; requestAnimationFrame(()=>{ _lineQ=false; try{ updateComboLiveLines(); }catch(e){} }); }
 window.addEventListener('resize',()=>{ try{ fitFlagResults(); updateComboLiveLines(); }catch(e){} });
 function updateComboLiveLines(){   // 連撃の線：つながった所は橙の実線、チャンス中（つながるカードを置いた旗）は点線。前のwaveから持ち越した数字は、盤面の真ん中の丸
   document.querySelectorAll('.combo-live-beam,.ren-beam-tag,.ren-orb').forEach(el=>el.remove());

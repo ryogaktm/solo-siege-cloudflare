@@ -602,7 +602,7 @@ function render(){
     requestAnimationFrame(()=>{ toTrigger.forEach(({el,jc,cards})=>{ showCloseBanner(el,jc,cards); particles(el,resultTier(jc.result)); }); });
   }
   if(justClosed.length) setTimeout(()=>{ justClosed=justClosed.filter(j=>!j.played); },1200);
-  requestAnimationFrame(updateComboLiveLines);
+  queueComboLines();
 
   document.getElementById('handCount').textContent=`${hand.length} / ${currentHandMax()}`;
   syncHandDom();
