@@ -15,7 +15,7 @@ function accPriceBase(d){
   if(id==='add3_weapon'||id==='add3_armor') return 100;
   return 60;
 }
-const ACC_SELL_MULT=1.5;  // 売値倍率（元の値段の半分に対して）
+const ACC_SELL_MULT=1.2;  // 売値倍率（元の値段の半分に対して）。1.5だった売値を0.8倍にした（元の値段の0.75倍→0.6倍）
 const accSell=d=>Math.floor(accPriceBase(d)/2*ACC_SELL_MULT);  // 売値は倍率をかけない元の値段の半分
 const introNoAcc=()=>isWeakBody() || introOn && WAVES[stageIndex] && WAVES[stageIndex].id!=='ミジンコキング';   // ミジンコの最初の段階では、ミジンコキング以外からアクセサリーは出ない
 function closeStrayModals(){   // 戦いが終わった時：開きっぱなしのポップアップ（山札・墓地の一覧、カード説明、特殊技など）が、宝箱や結果の上に暗い膜のように残らないよう閉じる
