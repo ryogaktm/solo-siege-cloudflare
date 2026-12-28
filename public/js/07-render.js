@@ -359,7 +359,8 @@ function renderBattle(){
   document.getElementById('playerHpNum').textContent=Math.round(playerHp);
   { const lo=Math.round(playerHp)<=9 && playerHp>0; const pw=document.querySelector('.st-side.pl'); if(pw) pw.classList.toggle('hp-low',lo); document.body.classList.toggle('hp-low-screen',lo); }   // HP1桁：赤く控えめに点滅
   document.getElementById('playerHpMax').textContent=playerHpMax;
-  { const hs=document.getElementById('playerHpStock'); if(hs){ hs.style.display=hpStock>0?'':'none'; hs.textContent='💖×'+hpStock; hs.title='体力ストック：HPが0になっても1つ消費して復活'; } }
+  { const hs=document.getElementById('playerHpStock'); if(hs){ let n=0; try{ n=(hpStock>0?hpStock:0)+((zombieRevive||zombieAuto())?1:0)+(immortalReady?1:0)+(hasAcc('sp_phoenix')?Math.max(0,accCount('sp_phoenix')-(accStat.phx||0)):0); }catch(e){}
+    hs.style.display=''; hs.textContent=n>0?'💖×'+n:'💔なし'; hs.style.color=n>0?'#ff6b9a':'#8a8a8a'; hs.style.fontSize=n>0?'':'.85em'; hs.title=n>0?'あと'+n+'回、HPが0になっても生き返れる（体力ストック・不死鳥の羽・蘇りなど）':'復活なし：HPが0になったら敗北'; } }
   // 最後の旗を埋めた（=これから攻撃が確定する）局面では、実際の攻撃計算と同じ「直前の一手の時点」の値を表示する
   const pend = atkPend();
   { let db=document.getElementById('disBadge'); const pb=document.getElementById('predBox');
