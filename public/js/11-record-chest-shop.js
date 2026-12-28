@@ -588,19 +588,51 @@ function openRanking(first,opts){
   { const cb=m.querySelector('#rankClose'), bb=m.querySelector('#rankBack');
     const goMode=((first||pre)&&!opts.view), tb=m.querySelector('#rankTop');
     cb.textContent=goMode?'戦闘開始':'とじる'; cb.style.display=goMode?'':'none';
-    cb.onclick=()=>{ m.style.display='none'; if(opts.onGo) opts.onGo(); };
+    cb.onclick=()=>{ m.__tok=(m.__tok||0)+1; m.style.display='none'; if(opts.onGo) opts.onGo(); };
     bb.style.display='none';
-    if(opts.onBack){ tb.style.display=''; tb.onclick=()=>{ m.style.display='none'; opts.onBack(); }; } else if(!goMode){ tb.style.display=''; tb.onclick=cb.onclick; } else tb.style.display='none'; }
+    if(opts.onBack){ tb.style.display=''; tb.onclick=()=>{ m.__tok=(m.__tok||0)+1; m.style.display='none'; opts.onBack(); }; } else if(!goMode){ tb.style.display=''; tb.onclick=cb.onclick; } else tb.style.display='none'; }
   const L=m.querySelector('#rankList'); L.innerHTML='';
-  const idxs=[]; if(isBoss){ for(let i=MOON_IDX-1;i>=LADDER_N;i--) if(!HIDDEN_BOSSES.includes(WAVES[i].id)) idxs.push(i); idxs.push(MOON_IDX); }   // 強い順：太陽神→…→火星人、いちばん弱い月の民が最後 else { for(let i=LADDER_N-1;i>=0;i--) idxs.push(i); }
+  const idxs=[]; if(isBoss){ for(let i=MOON_IDX-1;i>=LADDER_N;i--) if(!HIDDEN_BOSSES.includes(WAVES[i].id)) idxs.push(i); idxs.push(MOON_IDX); } else { for(let i=LADDER_N-1;i>=0;i--) idxs.push(i); }   // 強い順：ラスボスは 太陽神→…→火星人、いちばん弱い月の民が最後。通常は1位（最強）から順に
   let bn=0;
   for(const i of idxs){ const w=WAVES[i], nx=i===nxIdx, last=i===lastDefeatedIdx; bn++;
     const el=document.createElement('div'); el.dataset.i=i;
     el.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 10px;border-radius:8px;border:1px solid '+(nx?'var(--gold,#e8c050)':'rgba(255,255,255,.12)')+';background:'+(nx?'rgba(226,192,106,.22)':'rgba(255,255,255,.04)')+';font-size:13px';
-    el.innerHTML=`<span style="display:flex;align-items:center;gap:8px">${spriteSVG(monSprKey(w),26,'')}<span><b>${isBoss?bn+'位':w.rank+'位'}</b>　${w.name}${nx?'　◀ '+lbl:''}${last?'　✔':''}</span></span><span style="opacity:.8">HP ${w.hp.toLocaleString()}</span>`;
+    el.innerHTML=`<span style="display:flex;align-items:center;gap:8px;min-width:0"><b class="rk-no" style="min-width:3.4em;text-align:right;flex:none">${isBoss?bn+'位':w.rank+'位'}</b>${spriteSVG(monSprKey(w),26,'')}<span style="white-space:nowrap">${w.name}${nx?'　◀ '+lbl:''}${last?'　✔':''}</span></span><span class="rk-hp" style="opacity:.8;flex:none">HP ${w.hp.toLocaleString()}</span>`;
     L.appendChild(el); }
+  m.__tok=(m.__tok||0)+1; L.style.position='relative'; L.style.scrollBehavior='auto';
   m.style.display='flex';
   const t=L.querySelector(`[data-i="${nxIdx}"]`); if(t) L.scrollTop=t.offsetTop-L.offsetTop-L.clientHeight/2+t.clientHeight/2;
+  if(pre&&!first&&!isBoss&&lastDefeatedIdx>=0&&nxIdx>lastDefeatedIdx) rankClimb(m,L,lastDefeatedIdx,nxIdx);   // 勝ったあと：前の相手の順位から、次の相手の順位までグーっと駆け上がる
+}
+/* 勝ったあとの「駆け上がり」演出：自分の枠が、倒した相手の順位から次の相手の順位まで上がり、通り道の敵を薙ぎ倒して（下に落として）○人抜きを数える */
+function rankClimb(m,L,d,n){
+  const tok=m.__tok, live=()=>m.__tok===tok&&m.style.display!=='none', sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const row=i=>L.querySelector(`[data-i="${i}"]`), rd=row(d), rn=row(n); if(!rd||!rn) return;
+  const N=n-d-1, cl=v=>Math.max(0,Math.min(L.scrollHeight-L.clientHeight,v));
+  let mow=m.querySelector('#rankMow'); if(!mow){ mow=document.createElement('div'); mow.id='rankMow'; mow.style.cssText='min-height:2.2em;margin-top:6px;font-weight:900;color:var(--gold,#e8c050);text-shadow:0 0 8px rgba(255,200,60,.6);text-align:center'; m.querySelector('#rankSub').appendChild(mow); }
+  mow.textContent=''; mow.style.fontSize='20px';
+  const cur=document.createElement('div');
+  cur.style.cssText=`position:absolute;left:0;right:0;top:${rd.offsetTop}px;height:${rd.offsetHeight}px;box-sizing:border-box;border:2px solid #ffd54a;border-radius:8px;background:rgba(255,213,74,.22);box-shadow:0 0 14px rgba(255,213,74,.8);pointer-events:none;z-index:3;display:flex;align-items:center;justify-content:flex-end;padding-right:8px`;
+  cur.innerHTML='<span style="background:#ffd54a;color:#241a00;font-size:11px;font-weight:900;border-radius:6px;padding:1px 7px">⚔ あなた</span>';
+  L.appendChild(cur);
+  L.scrollTop=cl(rd.offsetTop-L.clientHeight*0.72);
+  (async()=>{
+    await sleep(650); if(!live()) return;
+    let count=0; L.style.scrollBehavior='smooth';
+    for(let i=d+1;i<=n;i++){
+      const r=row(i); if(!r) break; const dur=Math.max(65,260*Math.pow(.87,i-d-1));   // だんだん速くなる
+      cur.style.transition=`top ${dur}ms ease-in`; cur.style.top=r.offsetTop+'px'; L.scrollTop=cl(r.offsetTop-L.clientHeight*0.5);
+      await sleep(dur*0.72); if(!live()) return;
+      if(i<n){ count++; const side=i%2?1:-1;
+        r.animate([{transform:'none',opacity:1},{transform:`translate(${side*40}px,${L.clientHeight*0.5}px) rotate(${side*32}deg)`,opacity:0}],{duration:560,easing:'cubic-bezier(.5,0,1,.6)',fill:'forwards'});
+        mow.textContent=`⚔ ${count}人抜き！`; mow.style.fontSize=(20+Math.min(12,count))+'px'; playSfx(count%2?'tap':'warn'); }
+      await sleep(dur*0.28); if(!live()) return;
+    }
+    L.style.scrollBehavior='auto';
+    if(N>=1){ mow.textContent=`⚔ ${N}人抜き！`; mow.animate([{transform:'scale(.5)',opacity:0},{transform:'scale(1.35)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:520,easing:'ease-out'}); playSfx('reward'); }
+    else mow.textContent='次の相手は目の前！';
+    rn.animate([{background:'rgba(255,213,74,.55)'},{background:'rgba(226,192,106,.22)'}],{duration:900});
+  })();
 }
 document.getElementById('prepGo').onclick=prepGo;
 document.getElementById('accClose').onclick=()=>{ document.getElementById('accModal').style.display='none'; if(inPrep) refreshPrep(); };
