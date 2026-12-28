@@ -1182,3 +1182,15 @@
   .db-card.db-sel{ outline:3px solid var(--gold); box-shadow:0 0 10px var(--gold); transform:translateY(-3px); }
   #dbOk:disabled{ opacity:.45; }
   .cardlist-empty{ text-align:center; color:var(--cream-2); font-size:12px; padding:10px 0; }
+
+/* HP1桁：邪魔にならない程度の赤い点滅 */
+.st-side.pl.hp-low .hp-num, .st-side.pl.hp-low .hp-icon{ color:#ff5a5a; animation:hpLow 1.6s ease-in-out infinite; }
+.st-side.pl.hp-low .phpfill{ animation:hpLowBar 1.6s ease-in-out infinite; }
+@keyframes hpLow{ 0%,100%{opacity:1} 50%{opacity:.45} }
+@keyframes hpLowBar{ 0%,100%{filter:none} 50%{filter:brightness(.7) saturate(1.4)} }
+@media (prefers-reduced-motion:reduce){ .st-side.pl.hp-low .hp-num, .st-side.pl.hp-low .hp-icon, .st-side.pl.hp-low .phpfill{ animation:none; } }
+
+/* HP1桁：画面全体の赤いふち（操作は邪魔しない） */
+body.hp-low-screen::after{ content:''; position:fixed; inset:0; pointer-events:none; z-index:9000; box-shadow:inset 0 0 70px 14px rgba(255,40,40,.5); animation:hpLowScreen 1.6s ease-in-out infinite; }
+@keyframes hpLowScreen{ 0%,100%{opacity:.15} 50%{opacity:1} }
+@media (prefers-reduced-motion:reduce){ body.hp-low-screen::after{ animation:none; opacity:.5; } }

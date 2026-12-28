@@ -357,6 +357,7 @@ function renderBattle(){
   const f=document.getElementById('playerHpFill'); if(f){ f.style.width=pct+'%'; f.classList.toggle('over',playerHp>playerHpMax); }
   { const fp=document.getElementById('fighterPl'); if(fp) fp.classList.toggle('buzz',buzzTurns>0); }
   document.getElementById('playerHpNum').textContent=Math.round(playerHp);
+  { const lo=Math.round(playerHp)<=9 && playerHp>0; const pw=document.querySelector('.st-side.pl'); if(pw) pw.classList.toggle('hp-low',lo); document.body.classList.toggle('hp-low-screen',lo); }   // HP1桁：赤く控えめに点滅
   document.getElementById('playerHpMax').textContent=playerHpMax;
   { const hs=document.getElementById('playerHpStock'); if(hs){ hs.style.display=hpStock>0?'':'none'; hs.textContent='💖×'+hpStock; hs.title='体力ストック：HPが0になっても1つ消費して復活'; } }
   // 最後の旗を埋めた（=これから攻撃が確定する）局面では、実際の攻撃計算と同じ「直前の一手の時点」の値を表示する
