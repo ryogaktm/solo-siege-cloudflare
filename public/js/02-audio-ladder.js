@@ -242,6 +242,9 @@ const alienBeatList=()=>{ try{ return JSON.parse(lsGet('soloSiegeAlienBeat')||'[
 const alienMetList=()=>{ try{ return JSON.parse(lsGet('soloSiegeAlienMet')||'[]'); }catch(e){ return []; } };   // 一度でも戦った宇宙人（勝っても負けても、もう現れない）
 const alienMetAdd=id=>{ try{ const a=alienMetList(); if(!a.includes(id)){ a.push(id); lsSet('soloSiegeAlienMet',JSON.stringify(a)); } }catch(e){} };
 const alienBeatAdd=id=>{ try{ const a=alienBeatList(); if(!a.includes(id)){ a.push(id); lsSet('soloSiegeAlienBeat',JSON.stringify(a)); } }catch(e){} };
+/* 宇宙人は「勝っても負けても」手術を受けられる決まり。出会った記録(Met)だけあって手術の記録(Beat)が無い人（昔の版・戦闘中に閉じた等）を、起動時に直す */
+function healAlienGifts(){ try{ const beat=alienBeatList(); alienMetList().forEach(id=>{ if(!beat.includes(id)){ alienBeatAdd(id); try{ unlockMon(id); }catch(e){} } }); }catch(e){} }
+setTimeout(healAlienGifts,0);
 /* 宇宙人の出現条件：①範囲の敵を最後に倒した ②ひとつ前の宇宙人を倒したことがある（火星人は範囲だけ）。満たさないときは一つ前の宇宙人。太陽神だけは、4戦目で最後の敵（lv72）を倒したときのみ */
 const MOON_IDX=LADDER_N+5;
 const moonUnlocked=()=>{ const b=alienBeatList(); return b.includes('月の民')||b.includes('火星人'); };   // 月の民（最初の宇宙人）を倒すと、コンボの制限と引き継ぎ無しが解除（火星人を倒した記録がある人は最初から解除）
