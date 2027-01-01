@@ -597,10 +597,12 @@ function openRanking(first,opts){
   for(const i of idxs){ const w=WAVES[i], nx=i===nxIdx, last=i===lastDefeatedIdx; bn++;
     const el=document.createElement('div'); el.dataset.i=i;
     el.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 10px;border-radius:8px;border:1px solid '+(nx?'var(--gold,#e8c050)':'rgba(255,255,255,.12)')+';background:'+(nx?'rgba(226,192,106,.22)':'rgba(255,255,255,.04)')+';font-size:13px';
-    el.innerHTML=`<span style="display:flex;align-items:center;gap:8px;min-width:0"><b class="rk-no" style="min-width:3.4em;text-align:right;flex:none">${isBoss?bn+'位':w.rank+'位'}</b>${spriteSVG(monSprKey(w),26,'')}<span style="white-space:nowrap">${w.name}${nx?'　◀ '+lbl:''}${last?'　✔':''}</span></span><span class="rk-hp" style="opacity:.8;flex:none">HP ${w.hp.toLocaleString()}</span>`;
+    el.innerHTML=`<span style="display:flex;align-items:center;gap:8px;min-width:0"><b class="rk-no" style="min-width:3.4em;text-align:right;flex:none">${isBoss?bn+'位':w.rank+'位'}</b>${spriteSVG(monSprKey(w),26,'')}<span class="rk-name" style="white-space:nowrap">${w.name}${last?'　✔':''}</span></span><span class="rk-hp" style="opacity:.8;flex:none">HP ${w.hp.toLocaleString()}</span>`;
     L.appendChild(el); }
   m.__tok=(m.__tok||0)+1; L.style.position='relative'; L.style.scrollBehavior='auto';
   m.style.display='flex';
+  [...L.children].map(el=>{ const n=el.querySelector('.rk-name'), x=n.getBoundingClientRect(), room=Math.min(el.querySelector('.rk-hp').getBoundingClientRect().left-6, el.getBoundingClientRect().right-80)-x.left; return [n,room/x.width]; })
+    .forEach(([n,k])=>{ if(k<1) n.style.fontSize=Math.max(7,Math.floor(13*k*10)/10)+'px'; });   // 長い名前だけ縮めて、HPや「あなた」の札と重ならないようにする
   const t=L.querySelector(`[data-i="${nxIdx}"]`); if(t) L.scrollTop=t.offsetTop-L.clientHeight/2+t.offsetHeight/2;   // 手では動かせない一覧なので、相手の行を必ず真ん中に出す
   if(climb&&!first&&!isBoss&&lastDefeatedIdx>=0&&nxIdx>lastDefeatedIdx) rankClimb(m,L,lastDefeatedIdx,nxIdx);   // 勝ったあと：前の相手の順位から、次の相手の順位までグーっと駆け上がる
 }
@@ -608,6 +610,7 @@ function openRanking(first,opts){
 function rankClimb(m,L,d,n){
   const tok=m.__tok, live=()=>m.__tok===tok&&m.style.display!=='none', sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const row=i=>L.querySelector(`[data-i="${i}"]`), rd=row(d), rn=row(n); if(!rd||!rn) return;
+  rn.querySelector('.rk-hp').style.visibility='hidden';   // 「あなた」の札の下からHPの文字がはみ出さないように
   const N=n-d-1, cl=v=>Math.max(0,Math.min(L.scrollHeight-L.clientHeight,v));
   let mow=m.querySelector('#rankMow'); if(!mow){ mow=document.createElement('div'); mow.id='rankMow'; mow.style.cssText='height:44px;line-height:44px;margin-top:6px;white-space:nowrap;font-weight:900;color:var(--gold,#e8c050);text-shadow:0 0 8px rgba(255,200,60,.6);text-align:center'; m.querySelector('#rankSub').appendChild(mow); }
   mow.textContent=''; mow.style.fontSize='20px';
