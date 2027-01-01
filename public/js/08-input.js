@@ -368,13 +368,17 @@ function scPay(col,min,loss){   // スーパーコンボを払う（足りなけ
   if(pay-t>0) scSpent[col]=(scSpent[col]||0)+(pay-t);   // 足りない分は、盤面の役のコンボから払う
   return true;
 }
+const moonLog=new Map();   // 月光で変えたカードの元の姿（uid→元）。カードの複製などで moonOrig が消えても、戦いが終わったら必ず戻せるように別に持つ
 function moonConvert(c){   // 月光：数字カードに変える（戦いが終わると元に戻る）。もとから数字のカードは、点数2倍の印だけ付く
   if(c.kind==='troop'){ c.moon=true; return; }
   if(c.moonOrig) return;
-  const o={...c}; delete o.moonOrig; Object.keys(c).forEach(k=>{ if(k!=='uid') delete c[k]; });
+  const o={...c}; delete o.moonOrig; try{ if(c.uid!=null&&!moonLog.has(c.uid)) moonLog.set(c.uid,{...o}); }catch(e){}
+  Object.keys(c).forEach(k=>{ if(k!=='uid') delete c[k]; });
   Object.assign(c,{kind:'troop',color:GAME_COLORS[Math.floor(Math.random()*GAME_COLORS.length)],value:1+Math.floor(Math.random()*10),moon:true,moonOrig:o});
 }
-function moonClear(){ try{ [activeDeck,grandDeck,hand,graveyard,stomach,pendingRewardCards,...flags.map(f=>f.cards)].forEach(arr=>{ if(arr) arr.forEach(c=>{ if(!c) return; if(c.moonOrig){ const o=c.moonOrig; Object.keys(c).forEach(k=>{ if(k!=='uid') delete c[k]; }); Object.assign(c,o); } delete c.moon; }); }); }catch(e){} }
+function moonClear(){ try{ [activeDeck,grandDeck,hand,graveyard,stomach,pendingRewardCards,...flags.map(f=>f.cards)].forEach(arr=>{ if(arr) arr.forEach(c=>{ if(!c) return; if(c.moonOrig){ const o=c.moonOrig; Object.keys(c).forEach(k=>{ if(k!=='uid') delete c[k]; }); Object.assign(c,o); } delete c.moon; }); }); }catch(e){}
+  try{ if(moonLog.size){ [activeDeck,grandDeck,hand,graveyard,stomach,pendingRewardCards,...flags.map(f=>f.cards)].forEach(arr=>{ if(arr) arr.forEach(c=>{ if(c&&c.uid!=null&&moonLog.has(c.uid)&&c.kind==='troop'&&moonLog.get(c.uid).kind!=='troop'){ const o=moonLog.get(c.uid); Object.keys(c).forEach(k=>{ if(k!=='uid') delete c[k]; }); Object.assign(c,o); } }); }); } moonLog.clear(); }catch(e){}
+}
 function possessRevert(){
   if(!possessOrig) return;
   Object.assign(CHARACTER,possessOrig); possessOrig=null; possessUntil=0;

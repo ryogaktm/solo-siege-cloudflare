@@ -411,6 +411,7 @@ function alienAppear(reason){   // 負けた後、出現ラインに届いてい
   document.getElementById('alienGo').onclick=()=>{
     ov.remove(); alienEnc={id,reason}; alienMetAdd(id);
     gameEnded=false; victory=false; busy=false; waveAdvancing=false; pending=null;
+    try{ restoreAllMods(); }catch(e){}   // 準備画面を通らないので、鼓舞などの一時的な数字の増減をここで元に戻す
     nextStageIdx=WAVES.findIndex(x=>x.id===id); battleNo=MAX_BATTLES-1; advanceToNextStage();
   };
   return true;
