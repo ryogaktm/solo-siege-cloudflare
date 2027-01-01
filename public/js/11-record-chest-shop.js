@@ -109,7 +109,7 @@ function finishChest(resumed){
     try{ flags.forEach(f=>{ graveyard.push(...f.cards.filter(Boolean)); f.cards=[]; }); graveyard.push(...stomach.filter(Boolean)); stomach=[]; flags=freshFlags(); }catch(e){}
     inPrep=false; try{ saveGame(); }catch(e){}
     advanceToNextStage();
-  } else showPrep();
+  } else { let shown=false; try{ if(!gameEnded&&lastDefeatedIdx>=0&&nextStageIdx>lastDefeatedIdx&&!WAVES[nextStageIdx].boss){ shown=true; openRanking(false,{climb:true, onGo:()=>showPrep()}); } }catch(e){ shown=false; } if(!shown) showPrep(); }   // 勝った直後（準備画面の前）に、順位表を駆け上がる演出を見せる
 }
 /* ----- 準備画面 ----- */
 let deckOffer=null;
@@ -575,7 +575,7 @@ document.getElementById('prepBuyDeck').onclick=()=>openShop('buydeck');
 document.getElementById('prepSell').onclick=()=>openShop('sell');
 document.getElementById('panelBtn').onclick=()=>{ if(panel) showPanel(); else hint('いまはアクセサリー獲得パネルがありません。'); };   // 敵ランキングのボタンは廃止（戦闘開始時には今まで通り出る）
 function openRanking(first,opts){
-  opts=opts||{}; const pre=!!opts.pre;
+  opts=opts||{}; const pre=!!opts.pre, climb=!!opts.climb;
   let m=document.getElementById('rankModal');
   if(!m){ m=document.createElement('div'); m.className='modal-bg'; m.id='rankModal'; m.style.display='none';
     m.innerHTML='<div class="reward-box"><button class="topback" id="rankTop" style="display:none">◀ 戻る</button><div class="reward-title">📊 敵ランキング</div><div class="reward-sub" id="rankSub"></div><div id="rankList" style="display:flex;flex-direction:column;gap:4px;margin-top:8px;max-height:60vh;overflow-y:auto;text-align:left"></div><button class="btn" id="rankClose" style="margin-top:12px">とじる</button><button class="btn ghost" id="rankBack" style="margin-top:8px;display:none">戻る</button></div>';
@@ -586,8 +586,8 @@ function openRanking(first,opts){
   m.querySelector('.reward-title').textContent=isBoss?'👑 ラスボスランキング':'📊 敵ランキング';
   m.querySelector('#rankSub').innerHTML=(isBoss?`<div style="display:flex;justify-content:center;margin:4px 0">${spriteSVG(monSprKey(WAVES[nxIdx]),96,'')}</div>`:'')+`${lbl}：<b>${WAVES[nxIdx].name}</b>${isBoss?'':`（${WAVES[nxIdx].rank}位／${LADDER_N}）`}`;
   { const cb=m.querySelector('#rankClose'), bb=m.querySelector('#rankBack');
-    const goMode=((first||pre)&&!opts.view), tb=m.querySelector('#rankTop');
-    cb.textContent=goMode?'戦闘開始':'とじる'; cb.style.display=goMode?'':'none';
+    const goMode=((first||pre||climb)&&!opts.view), tb=m.querySelector('#rankTop');
+    cb.textContent=goMode?(climb?'次へ':'戦闘開始'):'とじる'; cb.style.display=goMode?'':'none';
     cb.onclick=()=>{ m.__tok=(m.__tok||0)+1; m.style.display='none'; if(opts.onGo) opts.onGo(); };
     bb.style.display='none';
     if(opts.onBack){ tb.style.display=''; tb.onclick=()=>{ m.__tok=(m.__tok||0)+1; m.style.display='none'; opts.onBack(); }; } else if(!goMode){ tb.style.display=''; tb.onclick=cb.onclick; } else tb.style.display='none'; }
@@ -602,7 +602,7 @@ function openRanking(first,opts){
   m.__tok=(m.__tok||0)+1; L.style.position='relative'; L.style.scrollBehavior='auto';
   m.style.display='flex';
   const t=L.querySelector(`[data-i="${nxIdx}"]`); if(t) L.scrollTop=t.offsetTop-L.offsetTop-L.clientHeight/2+t.clientHeight/2;
-  if(pre&&!first&&!isBoss&&lastDefeatedIdx>=0&&nxIdx>lastDefeatedIdx) rankClimb(m,L,lastDefeatedIdx,nxIdx);   // 勝ったあと：前の相手の順位から、次の相手の順位までグーっと駆け上がる
+  if(climb&&!first&&!isBoss&&lastDefeatedIdx>=0&&nxIdx>lastDefeatedIdx) rankClimb(m,L,lastDefeatedIdx,nxIdx);   // 勝ったあと：前の相手の順位から、次の相手の順位までグーっと駆け上がる
 }
 /* 勝ったあとの「駆け上がり」演出：自分の枠が、倒した相手の順位から次の相手の順位まで上がり、通り道の敵を薙ぎ倒して（下に落として）○人抜きを数える */
 function rankClimb(m,L,d,n){
