@@ -578,7 +578,7 @@ function openRanking(first,opts){
   opts=opts||{}; const pre=!!opts.pre, climb=!!opts.climb;
   let m=document.getElementById('rankModal');
   if(!m){ m=document.createElement('div'); m.className='modal-bg'; m.id='rankModal'; m.style.display='none';
-    m.innerHTML='<div class="reward-box"><button class="topback" id="rankTop" style="display:none">◀ 戻る</button><div class="reward-title">📊 敵ランキング</div><div class="reward-sub" id="rankSub"></div><div id="rankList" style="display:flex;flex-direction:column;gap:4px;margin-top:8px;max-height:60vh;overflow-y:auto;text-align:left"></div><button class="btn" id="rankClose" style="margin-top:12px">とじる</button><button class="btn ghost" id="rankBack" style="margin-top:8px;display:none">戻る</button></div>';
+    m.innerHTML='<div class="reward-box"><button class="topback" id="rankTop" style="display:none">◀ 戻る</button><div class="reward-title">📊 敵ランキング</div><div class="reward-sub" id="rankSub"></div><div id="rankList" style="display:flex;flex-direction:column;gap:4px;margin-top:8px;text-align:left"></div><button class="btn" id="rankClose" style="margin-top:12px">とじる</button><button class="btn ghost" id="rankBack" style="margin-top:8px;display:none">戻る</button></div>';
     document.body.appendChild(m); }
   const inBoss=!first&&nextStageIdx<0&&WAVES[stageIndex]&&WAVES[stageIndex].boss;
   const nxIdx=first?stageIndex:(nextStageIdx>=0?nextStageIdx:(inBoss?stageIndex:Math.min(stageIndex+1,LADDER_N-1))), lbl=(first||inBoss||pre)?'今回の敵':'次の敵';
@@ -601,7 +601,7 @@ function openRanking(first,opts){
     L.appendChild(el); }
   m.__tok=(m.__tok||0)+1; L.style.position='relative'; L.style.scrollBehavior='auto';
   m.style.display='flex';
-  const t=L.querySelector(`[data-i="${nxIdx}"]`); if(t) L.scrollTop=t.offsetTop-L.offsetTop-L.clientHeight/2+t.clientHeight/2;
+  const t=L.querySelector(`[data-i="${nxIdx}"]`); if(t) L.scrollTop=t.offsetTop-L.clientHeight/2+t.offsetHeight/2;   // 手では動かせない一覧なので、相手の行を必ず真ん中に出す
   if(climb&&!first&&!isBoss&&lastDefeatedIdx>=0&&nxIdx>lastDefeatedIdx) rankClimb(m,L,lastDefeatedIdx,nxIdx);   // 勝ったあと：前の相手の順位から、次の相手の順位までグーっと駆け上がる
 }
 /* 勝ったあとの「駆け上がり」演出：自分の枠が、倒した相手の順位から次の相手の順位まで上がり、通り道の敵を薙ぎ倒して（下に落として）○人抜きを数える */
@@ -609,7 +609,7 @@ function rankClimb(m,L,d,n){
   const tok=m.__tok, live=()=>m.__tok===tok&&m.style.display!=='none', sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const row=i=>L.querySelector(`[data-i="${i}"]`), rd=row(d), rn=row(n); if(!rd||!rn) return;
   const N=n-d-1, cl=v=>Math.max(0,Math.min(L.scrollHeight-L.clientHeight,v));
-  let mow=m.querySelector('#rankMow'); if(!mow){ mow=document.createElement('div'); mow.id='rankMow'; mow.style.cssText='min-height:2.2em;margin-top:6px;font-weight:900;color:var(--gold,#e8c050);text-shadow:0 0 8px rgba(255,200,60,.6);text-align:center'; m.querySelector('#rankSub').appendChild(mow); }
+  let mow=m.querySelector('#rankMow'); if(!mow){ mow=document.createElement('div'); mow.id='rankMow'; mow.style.cssText='height:44px;line-height:44px;margin-top:6px;white-space:nowrap;font-weight:900;color:var(--gold,#e8c050);text-shadow:0 0 8px rgba(255,200,60,.6);text-align:center'; m.querySelector('#rankSub').appendChild(mow); }
   mow.textContent=''; mow.style.fontSize='20px';
   const cur=document.createElement('div');
   cur.style.cssText=`position:absolute;left:0;right:0;top:${rd.offsetTop}px;height:${rd.offsetHeight}px;box-sizing:border-box;border:2px solid #ffd54a;border-radius:8px;background:rgba(255,213,74,.22);box-shadow:0 0 14px rgba(255,213,74,.8);pointer-events:none;z-index:3;display:flex;align-items:center;justify-content:flex-end;padding-right:8px`;

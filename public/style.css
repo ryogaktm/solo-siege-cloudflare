@@ -1032,6 +1032,12 @@
   #cardListModal .modal h2{ flex:0 0 auto; }
   #cardListBody .cardgrid{ max-height:none; overflow:visible; }
   #cardListBody{ flex:1 1 auto; min-height:0; overflow-y:auto; padding-right:10px; }
+  /* 敵ランキング：画面はスクロールさせず、一覧だけを残りの高さに縮めて「戦闘開始」を必ず全部見せる */
+  #rankModal{ padding-bottom:calc(16px + env(safe-area-inset-bottom,0px)); }
+  #rankModal .reward-box{ display:flex; flex-direction:column; overflow:hidden; }
+  #rankModal .reward-box>*{ flex:none; }
+  #rankModal #rankList{ flex:0 1 auto; min-height:0; max-height:60vh; overflow:hidden; }
+  #rankModal #rankList>*{ flex:none; }
   .sbar{ position:absolute; width:6px; border-radius:3px; background:rgba(255,255,255,.16); pointer-events:none; z-index:30; display:none; }
   .sbar i{ position:absolute; left:0; right:0; top:0; border-radius:3px; background:#e2c06a; box-shadow:0 0 0 1px rgba(0,0,0,.35); }
   .prep-carry{ align-items:center; justify-content:center; gap:8px; margin:10px auto 0; padding:3px 12px; width:max-content; max-width:100%; border-radius:12px; background:rgba(40,12,34,.88); border:1px solid #f2a0cc; color:#f7c4e0; font-weight:800; font-size:13px; box-shadow:0 0 10px rgba(242,160,204,.35); }
