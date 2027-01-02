@@ -1202,7 +1202,7 @@ function guidSwap(fi,j){
   d.cards[j]=A; src.cards[pending.cardIdx]=B;
   const sk=!!pending.skillCard, used=guidTake(); graveyard.push(used);
   pending=null;
-  if(!sk) advanceTurn(A);
+  if(!sk) advanceWithParry(A,[fi,from]);
   closeCheck(fi,false); closeCheck(from,false);
   render(); layoutHand(false);
   flyToUid(A.uid, fromRect, ()=>{ try{ busy=false; endCheck(); render(); }catch(e){ busy=false; render(); } });
@@ -1245,6 +1245,12 @@ function resolveGuidance(fi){
     if(sw.length>0 && !addOK){ askSwap(); return; } }
   resolveGuidanceAdd(fi);
  } catch(err){ console.error('resolveGuidance error:', err); busy=false; pending=null; render(); hint('誘導でエラーが発生したため中断しました。',true); }
+}
+function advanceWithParry(c,fis){   // 誘導で役が揃った時も、通常の配置と同じく、同じタイミングの敵の妨害をパリイで消す
+  let pf=null; try{ pf=fis.map(i=>flags[i]).find(f=>willYaku(f))||null; }catch(e){}
+  parryNow=!!pf; parryFlag=pf;
+  try{ dlog('guid_parry',{parry:!!pf, sched:enemySched[enemyTurn+1]||null, flags:fis.map(i=>{ const f=flags[i]; let r=null; try{ r=f&&evaluate(f); }catch(e){} return {i, cards:f?dbgFlagStr(f):'', closed:!!(f&&f.closed), negated:!!(f&&f.negated), monster:!!(f&&flagMonster(f)), mult:r?r.mult:null, name:r&&r.name||null}; })}); }catch(e){}   // 誘導のあとのパリイ判定の記録（パリイされなかった時の原因調べ用）
+  try{ advanceTurn(c); } finally { parryNow=false; parryFlag=null; }
 }
 function resolveGuidanceAdd(fi){
  try{
@@ -1295,7 +1301,7 @@ function resolveGuidanceAdd(fi){
   const usedGuidance=guidTake();
   graveyard.push(usedGuidance);
   pending=null;
-  if(!sk) advanceTurn(card);
+  if(!sk) advanceWithParry(card,[fi]);
   const triggersDefeat = !!destMonster;
   if(!triggersDefeat) closeCheck(fi, false);
   const refilled=sk?[]:autoRefill(1);
