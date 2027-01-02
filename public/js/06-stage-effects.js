@@ -1249,7 +1249,7 @@ function resolveGuidance(fi){
 function advanceWithParry(c,fis){   // 誘導で役が揃った時も、通常の配置と同じく、同じタイミングの敵の妨害をパリイで消す
   let pf=null; try{ pf=fis.map(i=>flags[i]).find(f=>willYaku(f))||null; }catch(e){}
   parryNow=!!pf; parryFlag=pf;
-  try{ dlog('guid_parry',{parry:!!pf, sched:enemySched[enemyTurn+1]||null, flags:fis.map(i=>{ const f=flags[i]; let r=null; try{ r=f&&evaluate(f); }catch(e){} return {i, cards:f?dbgFlagStr(f):'', closed:!!(f&&f.closed), negated:!!(f&&f.negated), monster:!!(f&&flagMonster(f)), mult:r?r.mult:null, name:r&&r.name||null}; })}); }catch(e){}   // 誘導のあとのパリイ判定の記録（パリイされなかった時の原因調べ用）
+  try{ dlog('guid_parry',{parry:!!pf, acc:(()=>{ try{ return accEquippedDefs().map(d=>d.id).join(','); }catch(e){ return ''; } })(), vals:fis.map(i=>(flags[i]?flags[i].cards.map(c=>c.kind==='troop'?val(c):'-').join(','):'')).join(' / '), sched:enemySched[enemyTurn+1]||null, flags:fis.map(i=>{ const f=flags[i]; let r=null; try{ r=f&&evaluate(f); }catch(e){} return {i, cards:f?dbgFlagStr(f):'', closed:!!(f&&f.closed), negated:!!(f&&f.negated), monster:!!(f&&flagMonster(f)), mult:r?r.mult:null, name:r&&r.name||null}; })}); }catch(e){}   // 誘導のあとのパリイ判定の記録（パリイされなかった時の原因調べ用）
   try{ advanceTurn(c); } finally { parryNow=false; parryFlag=null; }
 }
 function resolveGuidanceAdd(fi){
