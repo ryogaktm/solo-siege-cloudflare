@@ -308,15 +308,22 @@ function flagSymbolColor(f){
 }
 const yakuGold=yn=>Math.round((YAKU_GOLD[yn]||0)*BATTLE_GOLD_MULT*(hasAcc('abacus')?1+ACC_NEW.abacusInc*accX():1));
 const flagSig=f=>f.cards.map(c=>(c.kind||'')+(c.color||'')+(c.altColor||'')+(c.value||0)+(c.voided?'v':'')).join('|');
+const TRICK_MUL=1.5;   // 妙手：手札から出す以外（誘導・昇格・防具・敵の妨害など）で役が決まった旗の攻撃力の倍率
+function trickFx(fi,name){ setTimeout(()=>{ let wait=0; try{ if(document.querySelector('.big-fx,.ren-fx')) wait=2000; }catch(e){}   // 連撃・パリイの大きな文字が出ている時は、そのあとに出す
+  setTimeout(()=>{ try{ if(!gameEnded) bigFx('✨','妙手！',`旗${fi+1}：手札から出さずに「${name}」が決まった（攻撃力${TRICK_MUL}倍）`); }catch(e){} },wait); },500); try{ dlog('trick',{flag:fi+1,role:name,base:flags[fi].result.base}); }catch(e){} }
 let refreshingFlags=false;
-function refreshClosedFlags(){   // どのカード効果でも、完成した旗の中身が変わったら、役と点を計算し直す（役が上がれば役ボーナスのゴールドも出る）
+function refreshClosedFlags(byOwnSkill){   // byOwnSkill：自分の特殊技で手札のカードを旗に出した時（妙手の対象外）
+    // どのカード効果でも、完成した旗の中身が変わったら、役と点を計算し直す（役が上がれば役ボーナスのゴールドも出る）
   if(refreshingFlags) return; refreshingFlags=true;
   try{ flags.forEach((f,fi)=>{
     if(!f.closed||!f.result) return;
     const sig=flagSig(f);
     if(f.sig===undefined){ f.sig=sig; f.rawBase=evaluate(f).base; return; }   // 古いセーブ：いまの中身を基準にする
     if(sig===f.sig) return;
-    const old=f.result, k=(f.rawBase>0&&old.base>0)?old.base/f.rawBase:1, nr=evaluate(f); f.rawBase=nr.base;
+    const old=f.result, nr=evaluate(f); let k=(f.rawBase>0&&old.base>0)?old.base/f.rawBase:1; f.rawBase=nr.base;
+    const yakuNow=!f.negated&&nr.mult>1; let trickNew=false;
+    if(f.trick&&!yakuNow){ k/=TRICK_MUL; f.trick=false; }   // 役が崩れたら、妙手の倍率もなくなる
+    else if(!f.trick&&yakuNow&&!byOwnSkill&&nr.name!==old.name&&nr.mult>(old.mult||1)){ k*=TRICK_MUL; f.trick=trickNew=true; }   // 完成した旗の中身が変わって、役が決まった（上がった）
     if(f.negated){ nr.base=-Math.abs(nr.base||nr.sum||0); nr.mult=1; } else nr.base=Math.round(nr.base*k);
     const diff=nr.base-old.base; f.result=nr; f.sig=sig; f.baseCombo=nr.mult>1; if(f.baseCombo) f.comboMult=nr.mult; else delete f.comboMult;
     f.sheetSum=nr.sum; f.symbolColor=flagSymbolColor(f); if(diff) addScore(diff);
@@ -324,6 +331,7 @@ function refreshClosedFlags(){   // どのカード効果でも、完成した�
     if(more>0){ gold+=more; f.yakuPaid=yg; }
     if(old.name!==nr.name){ try{ const RR=accStat.roles; if(f.roleCounted&&old.name&&RR[old.name]>0) RR[old.name]--; if(nr.name){ RR[nr.name]=(RR[nr.name]||0)+1; f.roleCounted=true; } else f.roleCounted=false; }catch(e){} }   // 役が変わったら、獲得条件の「役の回数」も変える
     if(old.name!==nr.name||diff) hint(`✨ 旗${fi+1}：${old.name||'役なし'}→${nr.name||'役なし'}（${diff>=0?'+':''}${diff}）${more>0?` 役ボーナス +${more}G`:''}`,true);
+    if(trickNew) trickFx(fi,nr.name);
     dlog('flag_reeval',{flag:fi+1,from:old.name,to:nr.name,diff,gold:more});
   }); }catch(e){} finally{ refreshingFlags=false; }
 }
@@ -477,7 +485,7 @@ function renSync(){
     });
   }catch(e){}
 }
-function closeCheck(fi){
+function closeCheck(fi,trick){   // trick：手札から出す以外（誘導・敵が置いたカード）で旗が完成した
   const f=flags[fi];
   if(!f.closed&&f.cards.length===2&&!hasAcc('order_ring')&&f.cards.every(c=>c&&c.kind==='troop'&&!c.voided)&&Math.abs(val(f.cards[0])-val(f.cards[1]))>2&&!cardColors(f.cards[0]).some(x=>cardColors(f.cards[1]).includes(x))){   // 色が違って数字も離れている2枚：同じ色・連番・同じ数字のどれにもなれない
     const key=f.cards.map(c=>c.uid).join(','); if(f.hostWarn!==key){ f.hostWarn=key; setTimeout(()=>hint('⚠ 色が違って数字も離れているので、この旗は役がつきません（役なし）',true),120); }
@@ -502,6 +510,8 @@ function closeCheck(fi){
         (f.result.accNote||[]).forEach(n=>notes.push(n));
         if(notes.length) setTimeout(()=>hint(`✨ ${notes.join('・')}！ この旗の攻撃力が上がった（${f.result.base}）`,true),200);
       }
+      f.trick=!!(trick&&f.baseCombo&&!f.negated&&f.result.base>0);
+      if(f.trick){ f.result.base=Math.round(f.result.base*TRICK_MUL); trickFx(fi,f.result.name); }   // 妙手
       if(f.baseCombo){ f.comboMult=f.result.mult; }  // 役が付いた旗＝スーパーコンボの対象。得点は役の倍率のみ（追加の倍率なし）
       addScore(f.result.base);
       f.sheetSum = f.result.sum;

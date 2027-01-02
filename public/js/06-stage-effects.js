@@ -582,16 +582,10 @@ function showPlacementComment(card, f, posBefore){
     }
   }
 }
-function reEvalClosedFlag(fi){   // 閉じた旗のマークが変わった時：役・得点・象徴の色を計算し直す
-  const f=flags[fi], oldBase=(f.result&&f.result.base)||0, oldName=f.result&&f.result.name;
-  const res=evaluate(f);
-  if(f.negated){ res.base=-Math.abs(res.base||res.sum||0); res.mult=1; }
-  f.result=res; f.symbolColor=flagSymbolColor(f); f.baseCombo=res.mult>1;
-  if(f.baseCombo) f.comboMult=res.mult; else delete f.comboMult;
-  f.sheetSum=res.sum;
-  addScore(res.base-oldBase);
-  try{ dlog('action',{name:'mark_on_closed',flag:fi+1,旧役:oldName,新役:res.name,差:res.base-oldBase}); }catch(e){}
-  return (res.name!==oldName)?`役：${oldName||'なし'}→${res.name||'なし'}`:'';
+function reEvalClosedFlag(fi,oldName){   // 閉じた旗のマークが変わった時：役・得点・象徴の色を計算し直す（バッジ・連撃・妙手の倍率はそのまま残る）
+  refreshClosedFlags();
+  const f=flags[fi], nn=f.result&&f.result.name;
+  return (nn!==oldName)?`役：${oldName||'なし'}→${nn||'なし'}${f.trick?'（✨妙手 ×'+TRICK_MUL+'）':''}`:'';
 }
 function whyNotPlace(card,fi){   // 置けない理由（できるだけ具体的に。置ける時は空文字）
   const f=flags[fi]; if(!f||!card) return '';
@@ -764,6 +758,7 @@ function playOnFlag(handIdx, fi, fromRect, noAsk){
         flyToUid(card.uid, fromRect, ()=>{ if(refilled[0]) layoutHand(false, refilled[0].uid, refilled[0].fromRect); busy=false; hint(rm?'カラフルフィールドを消した！':`カラフルフィールドが${CNAME[card.color]}に変わった！`); endCheck(); render(); });
         return true;
       } }
+    const oldRole=f.result&&f.result.name;
     const tr=f.cards.filter(c=>c.kind==='troop'), tgt=tr[tr.length-1], idxOf=tgt?f.cards.indexOf(tgt)+1:0;
     if(tgt){ if(tgt.origColor===undefined){ tgt.origColor=tgt.color; tgt.origAlt=tgt.altColor; tgt.origMixed=tgt.mixed; } tgt.color=card.color; tgt.altColor=undefined; tgt.mixed=undefined; }   // 色の装備：最後に置いたカード（3枚目）だけが染まる。その色は、その戦いの間だけ（戦いが終わると元の色に戻す）
     graveyard.push(card);
@@ -774,7 +769,7 @@ function playOnFlag(handIdx, fi, fromRect, noAsk){
     render(); layoutHand(false);
     flyToUid(card.uid, fromRect, ()=>{
       if(refilled[0]) layoutHand(false, refilled[0].uid, refilled[0].fromRect);
-      busy=false; let after=''; try{ if(f.closed) after=reEvalClosedFlag(fi); }catch(e){ console.error(e); }
+      busy=false; let after=''; try{ if(f.closed) after=reEvalClosedFlag(fi,oldRole); }catch(e){ console.error(e); }
       hint(`${idxOf}枚目のカードが${CNAME[card.color]}マークに変わった！${after}`); endCheck(); render();
     });
     return true;
@@ -1203,7 +1198,7 @@ function guidSwap(fi,j){
   const sk=!!pending.skillCard, used=guidTake(); graveyard.push(used);
   pending=null;
   if(!sk) advanceWithParry(A,[fi,from]);
-  closeCheck(fi,false); closeCheck(from,false);
+  closeCheck(fi,true); closeCheck(from,true);
   render(); layoutHand(false);
   flyToUid(A.uid, fromRect, ()=>{ try{ busy=false; endCheck(); render(); }catch(e){ busy=false; render(); } });
   hint(`${cardDisplayName(A)}と${cardDisplayName(B)}を入れ替えた。`+(wasClosed?'（完成していた旗は、役を計算し直した）':''));
@@ -1303,7 +1298,7 @@ function resolveGuidanceAdd(fi){
   pending=null;
   if(!sk) advanceWithParry(card,[fi]);
   const triggersDefeat = !!destMonster;
-  if(!triggersDefeat) closeCheck(fi, false);
+  if(!triggersDefeat) closeCheck(fi, true);
   const refilled=sk?[]:autoRefill(1);
   render(); layoutHand(false);
   flyToUid(card.uid, from, ()=>{
@@ -1312,7 +1307,7 @@ function resolveGuidanceAdd(fi){
       let defeat=null;
       if(triggersDefeat){
         defeat=resolveMonsterDefeatByRef(destMonster, false, fi);
-        closeCheck(fi, false);
+        closeCheck(fi, true);
       }
       busy=false; endCheck(); render();
       if(defeat) triggerMonsterDefeatFX(fi, defeat);

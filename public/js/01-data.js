@@ -544,7 +544,7 @@ SKFN.tentacle=m=>{   // 8本の足：旗の数字カードと手札の数字カ�
       if(ci<0||hi<0) return hint('盤面が変わったので、もう一度やり直してください。',true);
       if(!skPay(m)) return;
       const fc=f.cards[ci], hc=hand[hi]; if(fc.origValue!==undefined){ fc.value=fc.origValue; delete fc.origValue; } delete fc.autoFresh;
-      f.cards[ci]=hc; hand[hi]=fc; try{ refreshClosedFlags(); }catch(e){}
+      f.cards[ci]=hc; hand[hi]=fc; try{ refreshClosedFlags(true); }catch(e){}
       skDone(`🐙 8本の足！ 旗${x.fi+1}の${cardDisplayName(fc)}と、手札の${cardDisplayName(hc)}を入れ替えた。`); try{ endCheck(); }catch(e){} });
   });
 };
@@ -602,7 +602,7 @@ SKFN.shadow=m=>{
   if(!cl.length) return hint('写せる閉じた旗がありません。',true); if(!em.length) return hint('空の旗がありません。',true);
   pickDialog('🪞 影うつし：どの旗を写す？', cl.map(x=>({label:`旗${x.i+1}：${x.f.result.name||'役なし'}（攻撃力${fmtCompact(flagShown(x.f))}）`})), a=>{
     const src=cl[a].f, dst=flags.find(f=>!f.closed&&f.cards.length===0&&!isLocked(f)); if(!src.closed||!dst||!skPay(m)) return;
-    dst.cards=src.cards.map(c=>({...c,uid:uid(),temp:true})); dst.closed=true; dst.closeSeq=++closeSeqCounter; dst.result={...src.result}; dst.baseCombo=src.baseCombo; dst.symbolColor=src.symbolColor; dst.comboMult=src.comboMult; dst.sheetSum=src.sheetSum; dst.eqBonus=src.eqBonus;
+    dst.cards=src.cards.map(c=>({...c,uid:uid(),temp:true})); dst.closed=true; dst.closeSeq=++closeSeqCounter; dst.result={...src.result}; dst.baseCombo=src.baseCombo; dst.symbolColor=src.symbolColor; dst.comboMult=src.comboMult; dst.sheetSum=src.sheetSum; dst.eqBonus=src.eqBonus; dst.trick=src.trick; dst.rawBase=src.rawBase; dst.sig=flagSig(dst);
     addScore(dst.result.base||0); skDone(`🪞 影うつし！ 旗${cl[a].i+1}の写しを、空の旗に置いて閉じた。`); try{ endCheck(); }catch(e){} render(); });
 };
 SKFN.charge=m=>{   // ためる：ターンを5つ使って、次の攻撃を2倍にする

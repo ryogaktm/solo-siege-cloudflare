@@ -403,7 +403,7 @@ function applyEnemyEvent(type,target,viaCard){
     else {
       const f=flags[fi], col=pl.col, v=pl.v;
       if(hauntBlock(fi,'敵の数字カード')) return;
-      const ac={kind:'troop',color:col,value:v,uid:uid(),temp:true,autoPlaced:true,autoFresh:true}; f.cards.push(ac); enemyCardFly(fi,ac); if(f.cards.length>=3&&!flagMonster(f)) closeCheck(fi,false);   // 中身は普通の数字カード。ただし「敵が置いた」とわかるよう赤い枠と「敵」の印を付け、置いた直後は光らせる
+      const ac={kind:'troop',color:col,value:v,uid:uid(),temp:true,autoPlaced:true,autoFresh:true}; f.cards.push(ac); enemyCardFly(fi,ac); if(f.cards.length>=3&&!flagMonster(f)) closeCheck(fi,true);   // 中身は普通の数字カード。ただし「敵が置いた」とわかるよう赤い枠と「敵」の印を付け、置いた直後は光らせる
       setTimeout(()=>{ ac.autoFresh=false; try{ render(); }catch(e){} },2200);
       hint(`🔢 敵が勝手に旗${fi+1}へ数字カードを置いた！（${CNAME[col]}の${v}）`,true); playSfx('warn');
       try{ render(); }catch(e){}

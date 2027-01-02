@@ -45,7 +45,7 @@ with sync_playwright() as p:
         [[['red',2],['red',5],['red',6]],[['red',3],['red',4],['red',9]],[[GAME_COLORS[1],7],[GAME_COLORS[1],8],[GAME_COLORS[1],9]]].forEach((s,i)=>{ flags[i].cards=s.map(([c,v])=>T(c,v)); closeCheck(i); }); carryMap={red:5}; };
       const shown=()=>flags.map(f=>f.closed?Math.round(flagShown(f)):0);
       const skPay0=skPay; skPay=()=>true;
-      reset(); let a=shown(), l0=liveAtk(); fireOn=true; o.fire=Math.round(liveAtk()-l0)===a[0]+a[1];
+      reset(); let a=shown(), l0=liveAtk(); fireOn=true; o.fire=Math.abs(liveAtk()-l0-(a[0]+a[1])*(SKP.fireMul-1))<=2;
       reset(); a=shown(); const mxI=a.indexOf(Math.max(...a)); NEWMON_FX.stampede[1](); let b=shown(); o.stampede=b[mxI]===a[mxI]*2;
       reset(); a=shown(); SKFN.lead({}); b=shown(); const mnI=a.indexOf(Math.min(...a.slice(0,3))); o.lead=Math.abs(b[mnI]-Math.max(...a))<=Math.max(2,flagMul(flags[mnI]));
       reset(); const sc0=score; o.openBefore=liveAtk(); flags[3].cards=[{kind:'troop',color:'red',value:10,uid:uid()},{kind:'troop',color:'red',value:10,uid:uid()}]; o.open=Math.round(liveAtk()-o.openBefore)===20;

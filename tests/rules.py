@@ -694,5 +694,27 @@ with sync_playwright() as p:
       flags[1].cards=[mk('red',6),mk('red',1),mk('red',2)]; closeCheck(1); renSync(); o.carryMul=!!flags[1].ren&&flags[1].renMul===2;   // 持ち越した連撃（長さ2）に続いて、×2
       renCarry=null; return o}""")
     check('連撃：完成順に隣どうしで、最後の数字と次の旗の最初の数字が同数か連番なら2倍（途切れたら止まる・インフィニティの扱い・完成後の数字変更も有効）',all(r.values()),r)
+    r=pg.evaluate("""()=>{ const o={}; const mk=(c,v)=>({kind:'troop',color:c,value:v,uid:uid()});
+      const reset=()=>{ flags=freshFlags(); score=0; busy=false; gameEnded=false; pending=null; accEq.length=0; renCarry=null; enemySched={}; picked=null; };
+      const raw=cs=>evaluate({cards:cs}).base;
+      const guid=()=>{ const g={kind:'tactics',...TACTICS.find(t=>t.type==='guidance'),uid:uid()}; hand.push(g); return g.uid; };
+      reset(); flags[0].cards=[mk('green',6),mk('blue',8),mk('purple',7)]; closeCheck(0); o.hand=!flags[0].trick&&flags[0].result.base===raw(flags[0].cards);   // 手札から：対象外
+      reset(); flags[0].cards=[mk('green',6),mk('blue',8)]; flags[1].cards=[mk('purple',7)]; enemySched[enemyTurn+1]='assassin'; const p0=accStat.parry||0;
+      pending={type:'guidance',from:1,cardIdx:0,step:1,handUid:guid()}; resolveGuidanceAdd(0);
+      o.guid=!!flags[0].trick&&flags[0].result.base===Math.round(raw(flags[0].cards)*1.5)&&score===flags[0].result.base; o.guidParry=(accStat.parry||0)===p0+1&&flags[0].cards.length===3;   // 誘導：1.5倍＋パリイ
+      reset(); flags[0].cards=[mk('green',1),mk('blue',9)]; flags[1].cards=[mk('purple',5)]; pending={type:'guidance',from:1,cardIdx:0,step:1,handUid:guid()}; resolveGuidanceAdd(0); o.guidHost=flags[0].closed&&!flags[0].trick;   // 役なしなら付かない
+      reset(); flags[0].cards=[mk('green',10),mk('blue',10),mk('purple',8)]; closeCheck(0); o.pre=flags[0].result.mult===1; hand.push({kind:'tactics',...TACTICS.find(t=>t.type==='promote'),uid:uid()}); promoteFlag(hand[hand.length-1].uid,0);
+      o.promote=!!flags[0].trick&&flags[0].result.mult>1&&flags[0].result.base===Math.round(raw(flags[0].cards)*1.5)&&score===flags[0].result.base;   // 昇格：10・10・8→10・10・10
+      o.promoteDbg=flags[0].cards.map(c=>c.value).join()+flags[0].result.name;
+      reset(); flags[0].cards=[mk('green',6),mk('blue',8),mk('purple',9)]; closeCheck(0); flags[0].cards[2].value=7; refreshClosedFlags(); o.dis=!!flags[0].trick&&flags[0].result.base===Math.round(raw(flags[0].cards)*1.5);   // 妨害などで数字が変わった
+      const b1=flags[0].result.base; refreshClosedFlags(); flags[0].cards.forEach(c=>c.value--); refreshClosedFlags(); o.once=Math.abs(flags[0].result.base-raw(flags[0].cards)*1.5)<=1;   // 重ねがけしない
+      flags[0].cards[2].value=1; refreshClosedFlags(); o.lost=!flags[0].trick&&Math.abs(flags[0].result.base-raw(flags[0].cards))<=1&&score===flags[0].result.base;   // 役が崩れたら消える
+      reset(); flags[0].cards=[mk('green',6),mk('blue',8),mk('purple',9)]; closeCheck(0); flags[0].cards[2].value=7; refreshClosedFlags(true); o.own=!flags[0].trick&&flags[0].result.base===raw(flags[0].cards);   // 自分の特殊技で手札から出した
+      reset(); flags[0].cards=[mk('red',2),mk('red',5),mk('blue',9)]; closeCheck(0); flags[1].cards=[mk('red',1)]; autoQ={}; const eq={kind:'monster',sub:'mark',color:'red',uid:uid()}; hand.push(eq); playOnFlag(hand.length-1,0,null,true); refreshClosedFlags(); reEvalClosedFlag(0,'ホスト');
+      o.armor=!!flags[0].trick&&flags[0].result.name==='バタリオン'&&flags[0].result.base===Math.round(raw(flags[0].cards)*1.5)&&score===flags[0].result.base;   // 防具で色がそろった
+      reset(); flags[0].cards=[mk('red',5),mk('red',6)]; autoQ={autonum:[{type:'autonum',flag:0,col:'red',v:7}]}; applyEnemyEvent('autonum'); o.enemy=flags[0].closed&&!!flags[0].trick;   // 敵が置いたカードで揃った
+      o.enemyDbg=flags.map(f=>f.cards.map(c=>c.color+c.value).join()).join('/');
+      render(); o.ui=!!document.querySelector('.frb-trick'); reset(); return o}""")
+    check('妙手：手札から出す以外（誘導・昇格・防具・妨害）で役が決まると1.5倍（誘導でもパリイ）',all(v for k,v in r.items() if not k.endswith('Dbg')),r)
     b.close()
 print('FAILED' if fails else 'ALL OK',len(fails)); sys.exit(1 if fails else 0)

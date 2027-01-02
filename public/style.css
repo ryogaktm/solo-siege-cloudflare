@@ -987,6 +987,7 @@
   .flag[data-corner="tr"] .frb-ren-corner{ top:3px; bottom:auto; left:auto; right:4px; align-items:flex-end; }
   .flag[data-corner="bl"] .frb-ren-corner{ bottom:3px; left:4px; }
   .flag[data-corner="br"] .frb-ren-corner{ bottom:3px; left:auto; right:4px; align-items:flex-end; }
+  .frb-trick{ font-family:sans-serif; font-size:11px; font-weight:900; white-space:nowrap; color:#9fe8ff; text-shadow:0 0 6px rgba(90,200,255,.7); }
   .frb-ren{ font-size:11px; white-space:nowrap; font-weight:900; color:#ffb347; text-shadow:0 0 6px rgba(255,140,40,.7); line-height:1.1; }
   .prep-accview{ right:auto !important; left:8px; }
   .prep-deckview{ position:absolute; top:8px; right:8px; z-index:2; padding:4px 10px; font-size:11.5px; line-height:1.3; border-radius:999px; border:1px solid var(--gold-3); background:rgba(0,0,0,.4); color:var(--gold); cursor:pointer; }
