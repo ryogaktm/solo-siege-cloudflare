@@ -156,7 +156,7 @@ CHARACTERS.forEach(ch=>{
 let CHARACTER = CHARACTERS[2];
 /* ===== モンスターキャラ：倒したモンスターは次回からキャラ選択で選べる（固有の特殊技つき） ===== */
 const MON_SP_KINDS=['punch','guard','cure','guard','bullet','shuffle'];   // 命乞いは軍師カードになったので、その枠は防御に（並びを変えないため枠は残す）
-const MON_SP_LABEL={punch:'👊殴る',guard:'🛡防御',cure:'🧪薬',beg:'🙏命乞い',bullet:'⏱バレットタイム',shuffle:'🔄シャッフル'};
+const MON_SP_LABEL={punch:'👊殴る',guard:'🛡防御',cure:'🧪薬',beg:'🙏命乞い',bullet:'⏱バレットタイム',back:'⏳時戻し',shuffle:'🔄シャッフル'};
 const MON_SKILL={   // モンスターが自分のキャラになった時の特殊技（kind 無し＝毎ターン働く常時効果）
   'ハエ':{kind:'buzz',name:'ブーン',icon:'🪰',desc:'体が分身して光り、1ターンの間、HPにダメージを受けると50％の確率で無傷になります。残りの50％はHPが0になります。（ダメージが1でも1万でも同じです）'},
   'カエル':{kind:'swallow',name:'丸のみ',icon:'🐸',desc:'手札のカードを1枚飲み込みます。飲み込んだカードは、もう一度押すと手札に吐き出せますが、吐き出したあと手札から1枚捨てます。（吐き出したカードも捨てられます／処理不能のカードも飲み込めます）'},
@@ -196,6 +196,7 @@ const MON_SKILL={   // モンスターが自分のキャラになった時の特
 /* ===== 新しい特殊技（lv36〜）：コスト（体力・お金・スーパーコンボ・回数）を共通で扱う ===== */
 const SKP={oath:3, fireMul:3, exploreSec:5, exploreCount:3, weak:5, diceHeal:100, diceHp:0.1, shadowMiss:0.5, usurpRate:0.1, stareat:0.1, rewind:5, growAtk:3000, growHp:50, fireUp:1, sacrifice:3, spy:3};   // 体質「成長」「成長期」の増える量
 const MON_SKILL_NEW={
+  '魔王の側近':{kind:'turnback',name:'時戻し',icon:'⏳',cost:{count:3},desc:'直前の1ターンを取り消して、盤面・手札・山札・敵のターンを1つ前に戻す。（体力・お金は戻らない。そのwaveの中だけ。続けて何ターンでも戻せるが、回数を使う）'},
   'ナメクジ':{kind:'slimy',name:'ぬめり',icon:'🐌',cost:{hp:45},desc:'次の一斉攻撃で、敵の攻撃力が半分になる。'},
   'スケルトン':{kind:'boneshield',name:'骨の盾',icon:'🦴',cost:{hp:50},desc:'次に受ける敵の攻撃を1回無効にする。何度でも使えるが、続けて2つのwaveでは使えない（使ったwaveの次のwaveは休み）。'},
   '幽霊':{kind:'phase',name:'すり抜け',icon:'👻',cost:{hp:20},desc:'次に来る敵の妨害を1つ消す。'},
@@ -590,7 +591,7 @@ SKFN.inherit=m=>{
       carryMap[t]=(carryMap[t]||0)+n; skDone(`🔱 継承！ ${nm(f)}のスーパーコンボ${n}を、${nm(t)}へ移した。`); }); });
 };
 SKFN.limitbreak=m=>{
-  const ks=['beg','punch','guard','cure','bullet','mon','mon2','mon3'].filter(k=>specEnabled(k)&&!specNoLimit(k)&&specMax(k)<99&&(spec[k]||0)>0&&(spec[k]||0)>=specMax(k));
+  const ks=['beg','punch','guard','cure','bullet','back','mon','mon2','mon3'].filter(k=>specEnabled(k)&&!specNoLimit(k)&&specMax(k)<99&&(spec[k]||0)>0&&(spec[k]||0)>=specMax(k));
   const list=ks.filter(k=>k!=='mon').concat(slotStash&&slotStash.n>0?['stash']:[]);   // 合体の2つ目の技を使っている間は、1つ目の技の回数が退避されている（この技自身は回復しない）
   if(!list.length) return hint('使い切った特殊技がありません。',true);
   if(!skPay(m)) return; list.forEach(k=>{ if(k==='stash') slotStash.n=Math.max(0,slotStash.n-1); else spec[k]=Math.max(0,(spec[k]||0)-1); });
@@ -652,6 +653,7 @@ SKFN.rewind=m=>{   // 巻き戻し：waveの始まりに戻る（盤面・手札
   bulletLeft=0; enemyFreeze=0; prevSnap=null; guardOn=false; guardQ=false; resetBattleRound(); try{ clearKO(); }catch(e){}
   skDone('⏪ 巻き戻し！ このwaveの始まりに戻った。（スーパーコンボも戻った）'); try{ layoutHand(true); }catch(e){}
 };
+SKFN.turnback=m=>{ if(!turnBackTarget()) return hint('戻れるターンがありません。',true); if(!skPay(m)) return; if(!turnBackDo()) return; skDone('⏳ 時戻し！ 1ターン前に戻った。'); };
 SKFN.doomsday=m=>{ if(!(bossHp>1)) return; const D=Math.floor(bossHp/2); if(!skPay(m)) return; strikeBoss(D,`🌍 終末！ 敵の体力が半分（${fmtCompact(D)}）になった。`,'doomsday',D); };
 SKFN.win=m=>{ if(!(bossHp>0)) return; if(!skPay(m)) return; const D=bossHp; strikeBoss(D,'👑 勝つ！ 無条件で勝利した。','win',D); };
 function cardLabelHtml(c){ if(c.kind==='troop') return `<span style="color:${CFILL[c.color]}">■</span> ${cardDisplayName(c)}`; return cardDisplayName(c); }

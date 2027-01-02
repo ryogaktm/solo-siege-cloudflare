@@ -77,6 +77,7 @@ function buildAccDefs(){
   L.push({id:'hand',name:'手札+1のチャーム',icon:'🃏',desc:'手札の枚数が1枚増える'});
   L.push({id:'quick_boots',name:'早撃ちのブーツ',icon:'👢',desc:`全部の旗を完成させて攻撃すると、${ACC_PARAM.quickTurns}ターン以内なら総攻撃力が${ACC_PARAM.quickMul}倍、${ACC_PARAM.quickTurns2}ターン以内なら${ACC_PARAM.quickMul2}倍になる（役のない旗があっても同じ。突撃で攻撃した時も有効）`});
   L.push({id:'yaku_only',name:'役のみの指輪',icon:'📜',desc:'装備中、役が成り立つカードしか旗に置けなくなる。代わりに、役のある旗の攻撃力が1.5倍になる。無理に役なしのカードを置くと、指輪が壊れて倍率も元に戻る'});
+  L.push({id:'sp_back',sp:'back',name:'時戻しの砂時計',icon:'⏳',desc:'特殊技「時戻し」が使えるようになる（敵ごとに2回）。使うと直前の1ターンが取り消される（体力・お金は戻らない。そのwaveの中だけ）'});
   L.push({id:'sp_bullet',sp:'bullet',name:'素早さのバンダナ',icon:'⏱',desc:'特殊技「バレットタイム」が使えるようになる（敵ごとに2回）。使うと5ターンの間、時間が止まる（敵も、ターンも進まない。連続では使えない）'});
   Object.keys(SP_NAME).forEach(k=>L.push({id:'sp_'+k,sp:k,name:`${SP_NAME[k]}の${SP_ACC[k]}`,icon:SP_ICON[k],desc:`特殊技「${SP_NAME[k]}」が使えるようになる（敵ごとに2回）`}));
   [['sp_crown','王者の冠','👑','総攻撃力が1.5倍になる（重ねて持つと×2、×2.5…）'],['sp_phoenix','不死鳥の羽','🪶','体力が0になっても、1回の戦闘に1回、体力が半分で生き返る（重ねて持つと回数が増える）'],['sp_scale','黄金の天秤','⚖️','戦闘で手に入るお金が2倍になる（重ねて持つと3倍、4倍…）']].forEach(([id,name,icon,desc])=>L.push({id,name,icon,desc:desc+'【パネル全クリアの特別品】',special:true,repeat:true}));
@@ -185,8 +186,8 @@ function superMultFor(sym,raw){
 function specEnabled(k){ return (CHARACTER&&CHARACTER.sp&&CHARACTER.sp.includes(k)) || (k==='shuffle'&&CHARACTER&&CHARACTER.startShuffles===Infinity) || hasAcc('sp_'+k); }
 function spBonusFor(k){ let n=((k==='mon'||k==='mon2'||k==='mon3')&&CHARACTER&&CHARACTER.mon2&&hasAcc('union_bond'))?ACC_NEW.union*accX():0; n+=(CHARACTER&&CHARACTER.sp&&CHARACTER.sp.includes(k))?(specBonusK[k]||0):0; accOwned.forEach(o=>{ if(accEq.includes(o.aid)&&o.id==='sp_'+k) n+=o.spb||0; }); return n; }   // 持ち技の分＋装備中のアクセサリーに付いた分
 const SPEC_CAP={all:5,   // 特殊技の回数の上限。技ごとに個別の値（書いてない技はallを使う）。後から技ごとに数字を変える
-  beg:5, punch:5, guard:5, cure:5, bullet:5, shuffle:5,   // 基本の持ち技
-  'ブーン':5, '丸のみ':5, '一刺し':5, '細胞分裂':5, '溶かす':5, 'エサになる':5, '悪食':5, '捕食':5, 'コガネモチ':5, '首席アタック':5, 'トリックオアトリート':5,   // モンスター技（技の名前で指定）
+  beg:5, punch:5, guard:5, cure:5, bullet:5, back:5, shuffle:5,   // 基本の持ち技
+  '時戻し':5, 'ブーン':5, '丸のみ':5, '一刺し':5, '細胞分裂':5, '溶かす':5, 'エサになる':5, '悪食':5, '捕食':5, 'コガネモチ':5, '首席アタック':5, 'トリックオアトリート':5,   // モンスター技（技の名前で指定）
   'ブラインド':5, '斧で攻撃':5, '行動封じ':5, 'パニックフィールド':5, '毒の牙':5,
   '意外ときれい好き':5, '月光':5, '大巨漢':5, '模造品':5, '完全武装':5, '憑依':5, '石化':5, '仲間の壁':5, '過去の財宝':5, 'ファイアブレス':5, '蘇り':5, 'ためる':5, '銭投げ':5, '収穫祭':5};
 function specCapKey(k){ return (k==='mon'&&CHARACTER&&CHARACTER.monSkill&&CHARACTER.monSkill.name)||(k==='mon2'&&CHARACTER&&CHARACTER.monSkillB&&CHARACTER.monSkillB.name)||(k==='mon3'&&CHARACTER&&CHARACTER.monSkillC&&CHARACTER.monSkillC.name)||k; }

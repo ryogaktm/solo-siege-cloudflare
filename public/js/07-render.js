@@ -418,13 +418,14 @@ function renderBattle(){
   el.className='diffline'; el.innerHTML=poisonPer>0?`<small>☠-${poisonPer}/手</small>`:''; el.style.display=poisonPer>0?'':'none';   // 「自分に〇〇ダメージ」の表示はやめて、予測の横の＋−表記に統一
 }
 function updateSpecGauges(){   // 特殊技ボタンの下に、「次の+1まで」の貯まりゲージを出す（使った回数は戦いをまたいで貯まる）
-  [['specBeg','beg'],['specPunch','punch'],['specGuard','guard'],['specCure','cure'],['specBullet','bullet'],['specMon','mon'],['specMon2','mon2'],['specMon3','mon3']].forEach(([id,k])=>{ const b=document.getElementById(id); if(!b) return;
+  [['specBeg','beg'],['specPunch','punch'],['specGuard','guard'],['specCure','cure'],['specBullet','bullet'],['specBack','back'],['specMon','mon'],['specMon2','mon2'],['specMon3','mon3']].forEach(([id,k])=>{ const b=document.getElementById(id); if(!b) return;
     const mx=specEnabled(k)?specMax(k):0; if(!mx||mx>=99||(k==='mon'&&CHARACTER&&CHARACTER.monSkill&&['trick','top'].includes(CHARACTER.monSkill.kind))){ b.removeAttribute('data-gp'); b.title=''; return; }
     const cap=specCapFor(k);
     if(mx>=cap){ b.setAttribute('data-gp','max'); b.style.setProperty('--gp',1); b.title='回数が上限（'+cap+'回）に達している'; return; }
     const got=Math.min(mx,(specProg[k]||0)+(spec[k]||0)); b.setAttribute('data-gp','1'); b.style.setProperty('--gp',got/mx); b.title='貯まり '+got+'/'+mx+'（貯まりきると次の戦いから回数+1）'; });
 }
 function render(){
+  try{ if(waveSnap&&!busy&&!pending&&!waveAdvancing&&!gameEnded&&turnCounter!==lastSnapTurn) turnSnapPush(); }catch(e){}   // 時戻し用に、1ターンごとの状態を控える
   try{ const tg=document.getElementById('topGold'); if(tg) tg.textContent=Math.max(0,Math.floor(gold||0)); }catch(e){}   // 戦闘中も所持金が見える
   refreshClosedFlags();
   if(slotStash&&!pending) slotBack();
@@ -432,7 +433,7 @@ function render(){
   document.getElementById('grandCount').textContent=grandDeck.length;
   document.getElementById('deckCount').textContent=activeDeck.length;
   renderUpcoming(); updateEvCountdown();
-  ['Beg:beg','Punch:punch','Guard:guard','Cure:cure','Bullet:bullet'].forEach(x=>{ const [id,k]=x.split(':'); const b=document.getElementById('spec'+id), n=document.getElementById('spec'+id+'N'); if(b&&n){ const en=specEnabled(k); b.style.display=en?'':'none'; n.textContent=specRemain(k); b.disabled=specRemain(k)<=0 && !(k==='guard'&&guardOn); b.classList.toggle('on',k==='guard'&&guardOn); } });
+  ['Beg:beg','Punch:punch','Guard:guard','Cure:cure','Bullet:bullet','Back:back'].forEach(x=>{ const [id,k]=x.split(':'); const b=document.getElementById('spec'+id), n=document.getElementById('spec'+id+'N'); if(b&&n){ const en=specEnabled(k); b.style.display=en?'':'none'; n.textContent=specRemain(k); b.disabled=specRemain(k)<=0 && !(k==='guard'&&guardOn); b.classList.toggle('on',k==='guard'&&guardOn); } });
   { const mb=document.getElementById('specMon'); if(mb&&CHARACTER&&monDisp()==='毒キノコ'){ mb.style.display=''; document.getElementById('specMonI').textContent='🍄'; document.getElementById('specMonL').textContent='次のダメージ'; document.getElementById('specMonN').textContent=fmtCompact(mushDmg); mb.disabled=false; }
     else if(mb){ const on=specEnabled('mon'), ms=CHARACTER.monSkill; mb.style.display=on?'':'none'; if(on&&ms){ document.getElementById('specMonI').textContent=ms.icon||'✨'; const sw=ms.kind==='swallow'; document.getElementById('specMonL').textContent=(sw&&stomach.length)?'吐き出す':(sw?'飲み込む':(ms.kind==='bash'?'斧 '+fmtCompact(bashDmg)+' '+Math.round(bashRateNow*100)+'％ ×'+Math.round(bashMulNow()*100)/100:(ms.name||''))); { const ne=document.getElementById('specMonN'); ne.textContent=specNoLimit('mon')?'':specRemain('mon'); ne.style.display=specNoLimit('mon')?'none':''; } mb.disabled=specRemain('mon')<=0&&!(sw&&stomach.length);
       { const sc=MONSC[ms.kind]; if(sc){ const col=sc[0], n=wormCost(sc[1]()); document.getElementById('specMonL').innerHTML=`${ms.name||''} ${miniIcon(EMBLEM[col],CFILL[col])}×${n}`; } else if(ms.cost) document.getElementById('specMonL').innerHTML=`${ms.name||''} ${skCostHtml(ms)}`; } } } }
@@ -458,7 +459,7 @@ function render(){
   { const fb=document.getElementById('freeShuffleBtn'), inf=(CHARACTER.startShuffles===Infinity);
     document.getElementById('freeShuffleCount').textContent=inf?'∞':specRemain('shuffle');
     if(fb){ fb.style.display=specEnabled('shuffle')?'':'none'; fb.disabled=!inf && specRemain('shuffle')<=0; }
-    const row=document.querySelector('.specrow'); if(row){ const nOn=['shuffle','punch','guard','cure','bullet'].filter(specEnabled).length+(CHARACTER&&CHARACTER.monSkill?1:0)+(CHARACTER&&CHARACTER.monSkillB?1:0)+(CHARACTER&&CHARACTER.monSkillC?1:0); row.style.display=''; row.querySelectorAll('.spec-ph').forEach((ph,i)=>{ ph.style.display=(i<1-nOn)?'block':'none'; }); } }
+    const row=document.querySelector('.specrow'); if(row){ const nOn=['shuffle','punch','guard','cure','bullet','back'].filter(specEnabled).length+(CHARACTER&&CHARACTER.monSkill?1:0)+(CHARACTER&&CHARACTER.monSkillB?1:0)+(CHARACTER&&CHARACTER.monSkillC?1:0); row.style.display=''; row.querySelectorAll('.spec-ph').forEach((ph,i)=>{ ph.style.display=(i<1-nOn)?'block':'none'; }); } }
   if(graveyard.some(isEnemyCard)) graveyard=graveyard.filter(c=>!isEnemyCard(c));   // 敵の妨害カード（呪い・押し付けられた装備）は、墓地に行かず消える
   document.getElementById('graveCount').textContent=graveyard.length;
   document.getElementById('gravePileBtn').classList.toggle('pile-ready', picked!==null && !pending && !gameEnded);
@@ -1346,7 +1347,7 @@ function advanceToNextStage(){
       if(up){ dlog('spec_levelup',{k,max:specMaxBase(k),prog:specProg[k]}); hint(`✨ ${t.label}が貯まりきった！ 次の戦いから回数が${specMax(k)}回になる`,true); }
     });
   }catch(e){}
-  spec={beg:0,punch:0,guard:0,cure:0,shuffle:0,bullet:0,mon:0,mon2:0,mon3:0}; sunUsed=false;   // 特殊技の回数は敵ごとに回復する
+  spec={beg:0,punch:0,guard:0,cure:0,shuffle:0,bullet:0,back:0,mon:0,mon2:0,mon3:0}; sunUsed=false;   // 特殊技の回数は敵ごとに回復する
   tutStep=0; tutT=turnCounter; tutDiscarded=false;   // ミジンコの案内は、1戦ごとに最初からやり直す
   introAdv=false; battleNo++;   // ミジンコの最初の2戦も「第〇戦」に数える（4戦で終わる）
   nextStageIdx=-1;

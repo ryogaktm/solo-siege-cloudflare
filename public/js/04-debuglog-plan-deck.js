@@ -104,7 +104,18 @@ const carryTxt=()=>Object.keys(carryMap).map(c=>c[0]+'×'+carryMap[c]).join(',')
 let defendOn=false;   // 防御カード：このwaveは攻撃せず、攻撃力×2で防御する
 let usurpMul=1;   // 乗っ取り：そのwaveの敵の攻撃力（吸い取った分だけ下がる）
 let waveSnap=null;   // 巻き戻し：waveの始まりの状態
-function waveSnapTake(){ try{ waveSnap=JSON.parse(JSON.stringify({flags,hand,activeDeck,grandDeck,graveyard,enemyTurn,enemySched,carryMap,renCarry,scSpent,score,turnCounter,hostCarry,poisonPenalty,haunt,lastFi})); }catch(e){ waveSnap=null; } }
+function waveSnapTake(){ try{ waveSnap=JSON.parse(JSON.stringify({flags,hand,activeDeck,grandDeck,graveyard,enemyTurn,enemySched,carryMap,renCarry,scSpent,score,turnCounter,hostCarry,poisonPenalty,haunt,lastFi})); }catch(e){ waveSnap=null; } try{ turnSnaps=[]; turnSnapPush(); }catch(e){} }
+let turnSnaps=[], lastSnapTurn=-1;   // 時戻し：1ターンごとの状態（そのwaveの中だけ。最大8つ）
+function snapStateStr(){ return JSON.stringify({flags,hand,activeDeck,grandDeck,graveyard,enemyTurn,enemySched,carryMap,renCarry,scSpent,score,turnCounter,hostCarry,poisonPenalty,haunt,lastFi}); }
+function turnSnapPush(){ try{ turnSnaps.push(snapStateStr()); if(turnSnaps.length>8) turnSnaps.shift(); lastSnapTurn=turnCounter; }catch(e){} }
+function turnBackTarget(){ if(!turnSnaps.length||gameEnded) return null; if(lastSnapTurn===turnCounter) return turnSnaps.length>=2?{s:turnSnaps[turnSnaps.length-2],pop:1}:null; return {s:turnSnaps[turnSnaps.length-1],pop:0}; }
+function turnBackDo(){   // 直前の1ターンを取り消す（盤面・手札・山札・敵のターン・スーパーコンボが戻る。体力・お金は戻らない）
+  const t=turnBackTarget(); if(!t) return false;
+  bulletLeft=0; enemyFreeze=0; prevSnap=null; guardOn=false; guardQ=false; resetBattleRound(); try{ clearKO(); }catch(e){}   // 先に戦いの状態を初期化してから、控えの状態を入れ直す
+  const q=JSON.parse(t.s); flags=q.flags; hand=q.hand; activeDeck=q.activeDeck; grandDeck=q.grandDeck; graveyard=q.graveyard; enemyTurn=q.enemyTurn; enemySched=stripDisabledEv(q.enemySched||{}); carryMap=q.carryMap||{}; renCarry=q.renCarry||null; scSpent=q.scSpent||{}; score=q.score; displayedScore=q.score; turnCounter=q.turnCounter; hostCarry=q.hostCarry||0; poisonPenalty=q.poisonPenalty||0; haunt=q.haunt||{}; lastFi=q.lastFi;
+  for(let i=0;i<t.pop;i++) turnSnaps.pop(); lastSnapTurn=turnCounter;
+  try{ layoutHand(true); }catch(e){} return true;
+}
 let scarfWorst=0, scarfAt=Date.now(), scarfN=0;   // 時のスカーフ：このwaveで一番遅かったターンの段階（0=まだ/1=3秒/2=5秒/3=10秒/4=超過）
 function scarfTier(sec){ return sec<=3?1:sec<=5?2:sec<=10?3:4; }
 function scarfRestart(){ scarfAt=Date.now(); }
@@ -112,7 +123,7 @@ function scarfReset(){ scarfWorst=0; scarfN=0; scarfAt=Date.now(); }
 let cheerOn=false;   // 応援：このwaveの間、置く数字カードは+1
 let guardQ=false;   // 石の体：受けるダメージが半分ではなく4分の1
 function guardMul(){ return guardOn?(guardQ?0.25:0.5):1; }
-let spec={beg:0,punch:0,guard:0,cure:0,shuffle:0,bullet:0,mon:0,mon2:0,mon3:0}, guardOn=false; // spec = 使用済み回数
+let spec={beg:0,punch:0,guard:0,cure:0,shuffle:0,bullet:0,back:0,mon:0,mon2:0,mon3:0}, guardOn=false; // spec = 使用済み回数
 // スーパーコンボ＝象徴の色が同じ「役の旗」が2つ以上つながったとき、その旗を「閉じた順」に ×2, ×3, ×4… と掛ける。
 // 前の攻撃から続いている場合は carryCount（これまでにつながった旗の数）の続きから数える（例：2つ決めた後は次の旗が×4）。
 const SUPER_PARAM={keepSkipped:true};   // keepSkipped＝その色の役が無かったwaveがあっても、貯まった倍数は消えない（飛び飛びでも続く）。旗が1つだけなら×1のまま。元に戻すときはfalse
@@ -628,7 +639,7 @@ function init(){
   bestTotal=loadHighScore(CHARACTER.id);
   bossHp=WAVES[stageIndex].threshold; foughtIdx=new Set([stageIndex]);
   displayedBossHp=bossHp;
-  orgMap=new Map(); fireOn=false; waveSerial=0; boneUsedAt=null; growN=0; pocket=null; gloveUsed=0; lanternUsed=false; lastAct=null; mountOn=false; atkFx={rush:false,oath:false}; defeatCause=''; stomach=[]; topUsed=false; clearKO(); stageBgIdx=-1; playerHpMax=CHARACTER.hp||100; playerHp=playerHpMax; applyWormBody(); hpStock=CHARACTER.hpStock||0; plAtkMult=1; immortalBoost=false; zombieRevive=false; monkQ=[]; farmerHealAt=0; wallOn=false; mummyOn=false; copyN=0; armedOn=false; stoneLeft=0; possessOrig=null; possessUntil=0; bashDmg=DIS_PARAM.bashBase; bashRateNow=DIS_PARAM.bashRate; bashHist=[bashDmg]; bashRateHist=[bashRateNow]; jamArmed=false; carryMap={}; haunt={}; hostCarry=0; mushDmg=1; spec={beg:0,punch:0,guard:0,cure:0,shuffle:0,bullet:0,mon:0,mon2:0,mon3:0}; guardOn=false; defendOn=false; dbgReset(); disFired=0; resetBattleRound();
+  orgMap=new Map(); fireOn=false; waveSerial=0; boneUsedAt=null; growN=0; pocket=null; gloveUsed=0; lanternUsed=false; lastAct=null; mountOn=false; atkFx={rush:false,oath:false}; defeatCause=''; stomach=[]; topUsed=false; clearKO(); stageBgIdx=-1; playerHpMax=CHARACTER.hp||100; playerHp=playerHpMax; applyWormBody(); hpStock=CHARACTER.hpStock||0; plAtkMult=1; immortalBoost=false; zombieRevive=false; monkQ=[]; farmerHealAt=0; wallOn=false; mummyOn=false; copyN=0; armedOn=false; stoneLeft=0; possessOrig=null; possessUntil=0; bashDmg=DIS_PARAM.bashBase; bashRateNow=DIS_PARAM.bashRate; bashHist=[bashDmg]; bashRateHist=[bashRateNow]; jamArmed=false; carryMap={}; haunt={}; hostCarry=0; mushDmg=1; spec={beg:0,punch:0,guard:0,cure:0,shuffle:0,bullet:0,back:0,mon:0,mon2:0,mon3:0}; guardOn=false; defendOn=false; dbgReset(); disFired=0; resetBattleRound();
   FLAG_COUNT=monIs('次元を砕く者')?6:CHARACTER.flags;   // 次元を砕く者：シートが6つ
   applyBoardGrid();
   resetAccessories();

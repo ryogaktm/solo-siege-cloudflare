@@ -330,6 +330,9 @@ function specUse(kind){
     dis.guardUntil=0; dis.halfUntil=0; dis.darkUntil=0; dis.nullUntil=0; dis.poisonUntil=0; dis.venomUntil=0; dis.halfNext=false; syncGuardFx();   // 防御・色半減・暗闇・無効を解除し、手札の妨害カードと旗の呪いの装備も消す
     { const before=hand.length; hand=hand.filter(c=>!isDisC(c)); autoRefill(before-hand.length); }
     hint(`薬を使った！${was}が消えた。`); playSfx('shuffle');
+  } else if(kind==='back'){
+    if(!turnBackDo()){ hint('戻れるターンがありません。',true); return; }
+    spec.back++; hint('⏳ 時戻し！ 1ターン前に戻った。'); playSfx('shuffle');
   } else if(kind==='bullet'){
     if(bulletLeft>0){ gameAlert(`バレットタイムは連続では使えません。\n今のバレットタイムが終わる（あと${bulletLeft}ターン）まで待ってください。`); playSfx('warn'); return; }
     bulletLeft=5; enemyFreeze+=5; spec.bullet++;
@@ -573,7 +576,7 @@ function bindSpecTap(id,kind){ const el=document.getElementById(id); if(!el) ret
   el.addEventListener('touchend',e=>{ if(el.disabled) return; e.preventDefault(); const q=e.changedTouches[0]; if(q){ const r=el.getBoundingClientRect(); if(Math.abs(q.clientX-sx)>12||Math.abs(q.clientY-sy)>12||q.clientX<r.left||q.clientX>r.right||q.clientY<r.top||q.clientY>r.bottom) return; } go(); },{passive:false}); }   // ボタンの外で指を離した時（境目など）は押したことにしない
 { const ag=document.getElementById('atkGrp'); if(ag) ag.addEventListener('click',()=>{ try{ if(!gameEnded&&CHARACTER) showAtkBreakdown(); }catch(e){ console.error(e); } }); }
 { const mb=document.getElementById('multBar'); if(mb) mb.addEventListener('click',()=>{ try{ if(!gameEnded&&CHARACTER) showAtkBreakdown(); }catch(e){} }); }
-bindSpecTap('specBeg','beg'); bindSpecTap('specPunch','punch'); bindSpecTap('specGuard','guard'); bindSpecTap('specCure','cure'); bindSpecTap('specBullet','bullet'); bindSpecTap('specMon','mon'); bindSpecTap('specMon2','mon2'); bindSpecTap('specMon3','mon3');
+bindSpecTap('specBeg','beg'); bindSpecTap('specPunch','punch'); bindSpecTap('specGuard','guard'); bindSpecTap('specCure','cure'); bindSpecTap('specBullet','bullet'); bindSpecTap('specBack','back'); bindSpecTap('specMon','mon'); bindSpecTap('specMon2','mon2'); bindSpecTap('specMon3','mon3');
 function doShuffle(){
   if(gameEnded||busy||pending) return;
   if(!(CHARACTER.startShuffles===Infinity)){
@@ -586,6 +589,7 @@ function doShuffle(){
   render();
 }
 const SPEC_INFO={
+  back:{title:'⏳ 時戻し',desc:'直前の1ターンを取り消して、盤面・手札・山札・敵のターンを1つ前に戻します。（体力・お金は戻りません。そのwaveの中だけ。）'},
   shuffle:{title:'🔄 シャッフル',desc:'手札をすべて山札に戻して混ぜ、新しく引き直します。（ターンは進みません）'},
   punch:{title:'👊 殴る',desc:'敵にすぐ50ダメージを与え、さらに10ターンの間、敵の攻撃力の上昇率を半分に抑えます。敵のHPが0になればそのままステージクリアです。'},
   guard:{title:'🛡 防御',desc:'次に受けるHPのダメージが半分になります。'},
